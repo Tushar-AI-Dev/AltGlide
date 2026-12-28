@@ -28,6 +28,18 @@ Right-click the blue A and select **Customize shortcuts** to rename any of the f
 
 Requires x64 Windows 10 version 2004 or later or Windows 11 with a Precision Touchpad. The portable build is unsigned. See the [Windows guide](windows/README.md) for troubleshooting and source builds.
 
+### macOS · Apple Silicon & Intel
+
+Requires macOS 13 (Ventura) or later with a built-in MacBook trackpad or Magic Trackpad.
+
+```sh
+cd macos
+./build.sh
+open dist/AltGlide.app
+```
+
+Hold either **Option (⌥)** key and slide across the top edge of your trackpad. Click the **A** icon in the menu bar to preview the strip, customize all five shortcuts, pause gestures, or quit. See the [macOS guide](macos/README.md) for details, permissions, and tests.
+
 ## Gestures
 
 Keep either Alt key pressed while you move one finger.
