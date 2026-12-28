@@ -1,4 +1,5 @@
 using AltGlide;
+using System.Runtime.InteropServices;
 
 int count=0;
 void Check(bool ok,string label)
@@ -38,4 +39,22 @@ foreach(int sign in new[]{-1,1})
 Check(!RawPad.Valid(16,uint.MaxValue,2),"overflow");
 Check(!RawPad.Valid(15,8,2),"truncated");
 Check(RawPad.Valid(16,8,2),"batch");
+if(OperatingSystem.IsWindows())
+{
+    // Exercise the actual registration API without a physical touch or visible window.
+    nint hwnd=CreateWindowExW(0,"STATIC","",0,0,0,0,0,-3,0,0,0);
+    Check(hwnd!=0,"create message-only window");
+    try
+    {
+        var pad=new RawPad();
+        Check(pad.Register(hwnd),pad.Status);
+    }
+    finally { DestroyWindow(hwnd); }
+}
 Console.WriteLine($"{count} checks passed");
+
+[DllImport("user32",CharSet=CharSet.Unicode,ExactSpelling=true)]
+static extern nint CreateWindowExW(uint exStyle,string name,string title,uint style,
+    int x,int y,int width,int height,nint parent,nint menu,nint instance,nint parameter);
+[DllImport("user32")]
+static extern bool DestroyWindow(nint window);

@@ -6,8 +6,6 @@ Hold either **Alt** key and slide across the top edge of your touchpad. Lift you
 
 ## Download and install
 
-Sign in to GitHub with an account that has access to this private repository.
-
 ### Linux · KDE Plasma
 
 [Download the project ZIP](https://github.com/vedantreddy45/AltGlide/archive/refs/heads/main.zip), extract it and open a terminal in the extracted folder containing `install.sh`. Run the following as your desktop user, including when updating an existing installation.
@@ -22,9 +20,11 @@ The updated reader shares the touchpad with KDE to avoid lost release events. Th
 
 ### Windows · x64
 
-[Download AltGlide-Windows-x64.zip](https://github.com/vedantreddy45/AltGlide/releases/download/v0.1.0/AltGlide-Windows-x64.zip). Choose **Extract All**, then run **AltGlide.exe**. Double-click the blue A in the system tray to preview the strip.
+[Download AltGlide-Windows-x64.zip](https://github.com/vedantreddy45/AltGlide/releases/latest/download/AltGlide-Windows-x64.zip). The ZIP includes the .NET runtime. **You don't need to install .NET or the SDK.**
 
-Requires Windows 10 version 2004 or later or Windows 11 with a Precision Touchpad. The unsigned portable build includes .NET. See the [Windows guide](windows/README.md) for setup, troubleshooting and build instructions.
+If AltGlide is running, right-click the blue A in the system tray and choose **Exit**. Select **Extract All** on the ZIP, then run **AltGlide.exe**. Double-click the tray icon to preview the strip.
+
+Requires x64 Windows 10 version 2004 or later or Windows 11 with a Precision Touchpad. The portable build is unsigned. See the [Windows guide](windows/README.md) for troubleshooting and source builds.
 
 ## Gestures
 

@@ -21,7 +21,8 @@ internal sealed class RawPad
             (Usage==code || (Range!=0 && Usage<=code && code<=Last));
         public readonly double Normalize(uint v) => Math.Clamp(((double)v-Min)/(Max-(double)Min),0,1);
     }
-    [DllImport("user32")] static extern bool RegisterRawInputDevices(ref Device device,uint count,int size);
+    const uint RIDEV_INPUTSINK=0x100, RIDEV_DEVNOTIFY=0x2000;
+    [DllImport("user32",SetLastError=true)] static extern bool RegisterRawInputDevices(ref Device device,uint count,int size);
     [DllImport("user32")] static extern uint GetRawInputData(nint h,uint command,[Out] byte[]? data,ref uint size,uint header);
     [DllImport("user32")] static extern uint GetRawInputDeviceInfoW(nint h,uint command,[Out] byte[]? data,ref uint size);
     [DllImport("hid")] static extern int HidP_GetCaps(byte[] pp,[Out] ushort[] caps);
@@ -33,13 +34,45 @@ internal sealed class RawPad
     ValueCap x,y;
     nint device;
     bool multi;
+    nint fallback;
+    public string Status { get; private set; } = "Waiting for touchpad input";
+    [StructLayout(LayoutKind.Sequential)]
+    struct Entry { public nint Handle; public uint Type; }
+    [DllImport("user32")]
+    static extern uint GetRawInputDeviceList([Out] Entry[]? entries,ref uint count,uint size);
+
+    // Windows can omit hDevice for precision touchpads. Only use a unique match.
+    nint Resolve(uint length,byte id)
+    {
+        if(fallback!=0) return fallback;
+        uint n=0, stride=(uint)Marshal.SizeOf<Entry>();
+        if(GetRawInputDeviceList(null,ref n,stride)!=0 || n==0 || n>4096) return 0;
+        var entries=new Entry[n];
+        uint actual=GetRawInputDeviceList(entries,ref n,stride);
+        if(actual>entries.Length) return 0;
+        nint match=0;
+        for(int i=0;i<actual;i++)
+        {
+            var e=entries[i];
+            if(e.Type!=2 || e.Handle==0) continue;
+            var candidate=new RawPad();
+            if(!candidate.Load(e.Handle) || candidate.reportLength!=length || candidate.x.Id!=id) continue;
+            if(match!=0) return 0;
+            match=e.Handle;
+        }
+        return fallback=match;
+    }
+    ushort reportLength;
 
     public bool Register(nint window)
     {
-        Device d=new(){Page=13,Usage=5,Flags=0x300,Window=window};
-        return RegisterRawInputDevices(ref d,1,Marshal.SizeOf<Device>());
+        // 0x200 is mouse/keyboard-specific. Precision touchpads reject it with ERROR_INVALID_FLAGS.
+        Device d=new(){Page=13,Usage=5,Flags=RIDEV_INPUTSINK | RIDEV_DEVNOTIFY,Window=window};
+        if(RegisterRawInputDevices(ref d,1,Marshal.SizeOf<Device>())) return true;
+        Status=$"Input registration failed (Windows error {Marshal.GetLastPInvokeError()})";
+        return false;
     }
-    public void Reset() { device=0; multi=false; }
+    public void Reset() { device=0; fallback=0; multi=false; }
 
     bool Load(nint h)
     {
@@ -49,6 +82,8 @@ internal sealed class RawPad
         if(GetRawInputDeviceInfoW(h,0x20000005,pp,ref size)==uint.MaxValue) return false;
         ushort[] caps=new ushort[32];
         if(HidP_GetCaps(pp,caps)!=Ok || caps[24]==0) return false;
+        if(caps[1]!=13 || caps[0]!=5) return false;
+        reportLength=caps[2];
         ushort count=caps[24];
         var values=new ValueCap[count];
         if(HidP_GetValueCaps(0,values,ref count,pp)!=Ok) return false;
@@ -73,14 +108,20 @@ internal sealed class RawPad
         byte[] data=new byte[size];
         if(GetRawInputData(input,0x10000003,data,ref size,header)!=data.Length || BitConverter.ToUInt32(data)!=2) return;
         nint h=(nint)BitConverter.ToInt64(data,8);
-        if(h==0) return;
-        if(device!=h)
-        {
-            sample(-1,0,0); Reset();
-            if(!Load(h)) return;
-        }
         uint len=BitConverter.ToUInt32(data,start-8), n=BitConverter.ToUInt32(data,start-4);
         if(!Valid(data.Length-start,len,n)) return;
+        if(h==0) h=Resolve(len,data[start]);
+        if(h==0) { Status="Cannot identify touchpad"; return; }
+        if(device!=h)
+        {
+            sample(-1,0,0); device=0; multi=false;
+            if(!Load(h)) { Status="Cannot read touchpad axes"; return; }
+        }
+        Decode(data,start,len,n,sample);
+    }
+    void Decode(byte[] data,int start,uint len,uint n,Action<int,double,double> sample)
+    {
+        Status="Unrecognized touchpad report";
         byte[] report=new byte[len];
         for(int i=0;i<n;i++)
         {
@@ -88,17 +129,26 @@ internal sealed class RawPad
             if(x.Id!=report[0]) continue;
             bool ReadValue(ushort page,ushort link,ushort usage,out uint v) =>
                 HidP_GetUsageValue(0,page,link,usage,out v,pp,report,report.Length)==Ok;
-            if(!ReadValue(13,0,0x54,out uint fingers)) continue;
+            if(!ReadValue(13,0,0x54,out uint fingers)) { Status="Contact count unavailable"; continue; }
+            Status="Waiting for one finger";
             if(fingers>1) { multi=true; sample(-1,0,0); continue; }
             if(fingers==0) continue; // Hybrid continuation report
             ushort[] usages=new ushort[32];
             uint sizeList=32;
-            if(HidP_GetUsages(0,13,x.Link,usages,ref sizeList,pp,report,report.Length)!=Ok) continue;
+            if(HidP_GetUsages(0,13,x.Link,usages,ref sizeList,pp,report,report.Length)!=Ok)
+            {
+                Status="Cannot read finger contact";
+                continue;
+            }
             bool down=Array.IndexOf(usages,(ushort)0x42,0,(int)sizeList)>=0;
-            if(!down) { sample(multi ? -1 : 0,0,0); multi=false; continue; }
+            if(!down) { Status="Touchpad detected"; sample(multi ? -1 : 0,0,0); multi=false; continue; }
             if(multi) continue;
             if(ReadValue(1,x.Link,48,out uint px) && ReadValue(1,y.Link,49,out uint py))
+            {
+                Status="Touchpad detected";
                 sample(1,x.Normalize(px),y.Normalize(py));
+            }
+            else Status="Touch coordinates unavailable";
         }
     }
 }

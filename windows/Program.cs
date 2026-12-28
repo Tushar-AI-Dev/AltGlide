@@ -42,11 +42,12 @@ sealed class Program : Form
         tray.Visible=true;
         timer.Tick+=(_,_)=>{
             long now=Environment.TickCount64;
+            if(!detected && Alt && status.Text=="Waiting for Alt + touch") status.Text="Alt detected, waiting for touchpad";
             if(stroke!=null && (!Alt || now-lastInput>1800)) Cancel();
             if(hideAt!=0 && now>=hideAt) Cancel();
         };
         timer.Start();
-        if(!pad.Register(Handle)) { status.Text="Input registration failed"; Notice(status.Text); }
+        if(!pad.Register(Handle)) { status.Text=pad.Status; Notice(status.Text); }
         else Notice("Hold either Alt key and slide along the top of your touchpad. Lift to select.");
     }
     void Preview() { Cancel(); overlay.Display(2); hideAt=Environment.TickCount64+2500; }
@@ -89,7 +90,11 @@ sealed class Program : Form
         if(m.Msg==0xfe) { pad.Reset(); Cancel(); }
         if(m.Msg==0xff && !pause.Checked)
         {
-            if(Alt) pad.Read(m.LParam,Sample);
+            if(Alt)
+            {
+                pad.Read(m.LParam,Sample);
+                if(!detected && status.Text!=pad.Status) status.Text=pad.Status;
+            }
             else if(stroke!=null) Cancel();
         }
         base.WndProc(ref m);

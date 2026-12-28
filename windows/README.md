@@ -6,7 +6,9 @@ Hold either Alt key and slide one finger across your touchpad to launch apps and
 
 ## Download and run
 
-For Windows 10 version 2004 or later and Windows 11 on x64, with a Windows Precision Touchpad. This unsigned portable build includes the .NET runtime.
+For Windows 10 version 2004 or later and Windows 11 on x64, with a Windows Precision Touchpad. This unsigned portable build includes the .NET runtime. **No separate .NET installation is required.**
+
+**Updating from v0.1.0?** Right-click the blue A in the system tray and choose **Exit** before replacing the old executable. Version 0.1.1 fixes a Windows input registration error that could leave the preview working while gestures did nothing.
 
 1. [Download AltGlide-Windows-x64.zip](https://github.com/vedantreddy45/AltGlide/releases/latest/download/AltGlide-Windows-x64.zip) from [Releases](https://github.com/vedantreddy45/AltGlide/releases). The green Code menu downloads source files only.
 2. Right-click the ZIP, select **Extract All**, then open the extracted folder.
@@ -42,15 +44,20 @@ Edge adjustments take effect as you slide. Brightness requires a display with WM
 
 ## Check touchpad detection
 
-Hold Alt and touch the top center of the pad. Release Alt before lifting to cancel. Right-click the tray icon and check for **Touchpad detected**. If it still says **Waiting for Alt + touch**, check that gestures are enabled and the laptop's Precision Touchpad driver is installed. A mouse or a touchpad exposed only as a mouse cannot provide the required coordinates.
+Hold Alt and touch the top center of the pad. Release Alt before lifting to cancel. Right-click the tray icon and read the first line.
+
+- **Touchpad detected** means AltGlide has received a touch. Start your slide in the top 16% of the pad.
+- **Waiting for Alt + touch** means AltGlide has not seen Alt yet. Try the other Alt key.
+- **Alt detected, waiting for touchpad** means AltGlide saw Alt but received no touchpad input while it was held. Check that **Pause gestures** is unchecked and the Precision Touchpad driver is enabled. A mouse cannot provide the required touch coordinates.
+- **Input registration failed** means Windows rejected the input request. Check that you launched the latest executable and include the Windows error number if reporting the issue.
 
 ## Build from source
 
-Run in this directory with the .NET 10 SDK.
+Only developers building from source need the .NET 10 SDK. From the `windows` directory, run these commands in PowerShell to test and publish a self-contained x64 executable in `dist`.
 
-```sh
+```powershell
 dotnet run --project tests/Tests.csproj
 dotnet publish AltGlide.csproj -c Release -o dist
 ```
 
-The tests cover gesture recognition and packet length validation. Hardware input, overlay positioning and app integrations require testing on Windows.
+The tests cover gesture recognition and packet length validation. On Windows they also register for Precision Touchpad input using a message-only window. Hardware gestures, overlay positioning and app integrations require testing on Windows.
