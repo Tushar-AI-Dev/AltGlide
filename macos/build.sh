@@ -40,4 +40,20 @@ swiftc -O \
 /tmp/altglide-macos-tests
 rm -f /tmp/altglide-macos-tests
 
-echo "Built dist/AltGlide.app successfully."
+if command -v hdiutil >/dev/null 2>&1; then
+    echo "Packaging dist/AltGlide-macOS.dmg..."
+    DMG_STAGE="/tmp/altglide-dmg-stage"
+    rm -rf "$DMG_STAGE" dist/AltGlide-macOS.dmg
+    mkdir -p "$DMG_STAGE"
+    cp -R dist/AltGlide.app "$DMG_STAGE/"
+    ln -s /Applications "$DMG_STAGE/Applications"
+    hdiutil create \
+        -volname "AltGlide" \
+        -srcfolder "$DMG_STAGE" \
+        -ov \
+        -format UDZO \
+        dist/AltGlide-macOS.dmg >/dev/null
+    rm -rf "$DMG_STAGE"
+fi
+
+echo "Built dist/AltGlide.app and dist/AltGlide-macOS.dmg successfully."
