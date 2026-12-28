@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <ApplicationIcon>AltGlide.ico</ApplicationIcon>
+    <Product>AltGlide</Product>
+    <Description>AltGlide Precision Touchpad controls</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <Content Remove="tests/**;dist/**"/>
+    <None Remove="tests/**;dist/**"/>
+    <Compile Remove="tests/**/*.cs"/>
+    <EmbeddedResource Include="Assets/*.png"/>
+    <PackageReference Include="System.Management" Version="10.0.0"/>
+  </ItemGroup>
+</Project>
