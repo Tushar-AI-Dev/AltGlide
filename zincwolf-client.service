@@ -1,0 +1,14 @@
+[Unit]
+Description=AltGlide KDE gestures
+PartOf=graphical-session.target
+After=graphical-session-pre.target
+
+[Service]
+Type=notify
+TimeoutStartSec=8
+ExecStart=/usr/bin/python3 -I %h/.local/lib/zincwolf/client.py
+Restart=always
+RestartSec=500ms
+
+[Install]
+WantedBy=graphical-session.target

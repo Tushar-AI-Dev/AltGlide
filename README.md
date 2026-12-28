@@ -1,56 +1,39 @@
-# AltGlide for Windows
+# AltGlide
 
-Hold either Alt key and slide one finger across your touchpad to launch apps and control media.
+Hold either **Alt** key and slide across the top edge of your touchpad. Lift your finger to open the highlighted shortcut. Release Alt first to cancel.
 
-![AltGlide strip with Book selected](Assets/hud2.png)
+![AltGlide showing Notes, ChatGPT, Book, Play/Pause and Mute](strip-preview.png)
 
-## Download and run
+## Download and install
 
-For Windows 10 version 2004 or later and Windows 11 on x64, with a Windows Precision Touchpad. This unsigned portable build includes the .NET runtime.
+Sign in to GitHub with an account that has access to this private repository.
 
-1. [Download AltGlide-Windows-x64.zip](https://github.com/vedantreddy45/AltGlide-Windows/releases/latest/download/AltGlide-Windows-x64.zip) from [Releases](https://github.com/vedantreddy45/AltGlide-Windows/releases). The green Code menu downloads source files only.
-2. Right-click the ZIP, select **Extract All**, then open the extracted folder.
-3. Double-click **AltGlide.exe**. Find the blue A in the system tray, including under hidden icons.
-4. Double-click the tray icon to preview the strip. Right-click to pause gestures, choose a Book folder or exit.
+### Linux · KDE Plasma
 
-To start at login, press **Win+R**, enter `shell:startup` and put a shortcut to the extracted executable in that folder.
-
-## Controls
-
-Hold either **Alt** key before touching the pad with one finger. Slide along the top 16% to highlight a button. Lift your finger while holding Alt to run it. Release Alt first to cancel a pending selection.
-
-| Top strip | Action |
-| --- | --- |
-| Notes | Open Obsidian if registered, otherwise Notepad |
-| ChatGPT | Open the registered ChatGPT app or chatgpt.com |
-| Book | Open the first matching AIML\AIML\pdf folder at the root of a local drive, or choose a folder if missing |
-| Play/Pause | Send the Windows play/pause key |
-| Mute | Toggle system mute |
-
-To override the Book location, right-click the tray icon and select **Choose Book folder**. The app saves the path in `%LOCALAPPDATA%\AltGlide\book.txt`.
-
-| While holding Alt | Action |
-| --- | --- |
-| Left edge, slide vertically | Adjust built-in display brightness |
-| Right edge, slide vertically | Adjust volume |
-| Bottom edge, slide horizontally | Seek five seconds per step in a compatible Windows media session |
-| Draw a circle in the center | Open Windows Camera |
-| Draw V in the center | Toggle mute |
-| Draw ∧ in the center | Open Windows Terminal or Command Prompt |
-
-Edge adjustments take effect as you slide. Brightness requires a display with WMI brightness support. Windows can still move the pointer or register taps during a gesture. Alt shortcuts and AltGr remain active.
-
-## Check touchpad detection
-
-Hold Alt and touch the top center of the pad. Release Alt before lifting to cancel. Right-click the tray icon and check for **Touchpad detected**. If it still says **Waiting for Alt + touch**, check that gestures are enabled and the laptop's Precision Touchpad driver is installed. A mouse or a touchpad exposed only as a mouse cannot provide the required coordinates.
-
-## Build from source
-
-Run in this directory with the .NET 10 SDK.
+[Download the project ZIP](https://github.com/vedantreddy45/AltGlide/archive/refs/heads/main.zip), extract it and open a terminal in the extracted folder containing `install.sh`. Run the following as your desktop user, including when updating an existing installation.
 
 ```sh
-dotnet run --project tests/Tests.csproj
-dotnet publish AltGlide.csproj -c Release -o dist
+bash install.sh
 ```
 
-The tests cover gesture recognition and packet length validation. Hardware input, overlay positioning and app integrations require testing on Windows.
+The installer checks the device paths and runs tests before asking for sudo. This build targets the configured ELAN touchpad and AT keyboard on KDE with systemd. See the [Linux guide](LINUX.md) for dependencies, device paths, settings and removal.
+
+The updated reader shares the touchpad with KDE to avoid lost release events. The cursor can move during gestures. To pause a running installation, run `systemctl --user stop zincwolf-client`.
+
+### Windows · x64
+
+[Download AltGlide-Windows-x64.zip](https://github.com/vedantreddy45/AltGlide/releases/download/v0.1.0/AltGlide-Windows-x64.zip). Choose **Extract All**, then run **AltGlide.exe**. Double-click the blue A in the system tray to preview the strip.
+
+Requires Windows 10 version 2004 or later or Windows 11 with a Precision Touchpad. The unsigned portable build includes .NET. See the [Windows guide](windows/README.md) for setup, troubleshooting and build instructions.
+
+## Gestures
+
+Keep either Alt key pressed while you move one finger.
+
+| Gesture | Action |
+| --- | --- |
+| Slide vertically on the left or right edge | Brightness on the left, volume on the right |
+| Slide along the bottom | Seek in five-second steps in supported players |
+| Draw a circle | Open Camera |
+| Draw V | Toggle mute |
+| Draw ∧ | Open a terminal |

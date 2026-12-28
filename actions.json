@@ -1,0 +1,11 @@
+{
+  "buttons": ["Notes", "ChatGPT", "Book", "PlayPause", "Mute"],
+  "bookDirectory": "/mnt/shared/AIML/AIML/pdf",
+  "tap0": "Previous",
+  "tap1": "PlayPause",
+  "tap2": "Next",
+  "tap3": "Mute",
+  "circle": "Camera",
+  "v": "Mute",
+  "caret": ["konsole"]
+}

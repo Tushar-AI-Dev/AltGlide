@@ -1,0 +1,13 @@
+[Unit]
+Description=AltGlide gesture socket
+
+[Socket]
+ListenStream=/run/zincwolf.sock
+SocketUser=USER_ID
+SocketMode=0600
+Accept=yes
+MaxConnections=1
+RemoveOnStop=yes
+
+[Install]
+WantedBy=sockets.target

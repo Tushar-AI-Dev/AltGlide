@@ -1,0 +1,20 @@
+[Unit]
+Description=AltGlide touchpad reader
+PartOf=zincwolf.socket
+
+[Service]
+ExecStart=/usr/bin/python3 -I /usr/local/lib/zincwolf/sensor.py USER_ID
+StandardInput=socket
+StandardOutput=socket
+StandardError=journal
+DynamicUser=yes
+SupplementaryGroups=input
+DevicePolicy=closed
+DeviceAllow=/dev/input/by-path/platform-i8042-serio-0-event-kbd r
+DeviceAllow=/dev/input/by-path/pci-0000:00:15.0-platform-i2c_designware.0-event-mouse r
+ProtectSystem=strict
+ProtectHome=yes
+NoNewPrivileges=yes
+PrivateTmp=yes
+RestrictAddressFamilies=AF_UNIX
+CapabilityBoundingSet=
