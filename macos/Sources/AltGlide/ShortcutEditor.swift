@@ -15,7 +15,7 @@ private final class SlotRowButton: NSControl {
         self.target = target
         self.action = action
         wantsLayer = true
-        layer?.cornerRadius = 9
+        layer?.cornerRadius = 7
         layer?.cornerCurve = .continuous
 
         iconView.imageScaling = .scaleProportionallyUpOrDown
@@ -193,7 +193,7 @@ final class ShortcutEditorController: NSWindowController, NSWindowDelegate {
         content.addSubview(detailBg)
 
         previewIconWell.wantsLayer = true
-        previewIconWell.layer?.cornerRadius = 11
+        previewIconWell.layer?.cornerRadius = 9
         previewIconWell.layer?.cornerCurve = .continuous
         previewIconWell.layer?.backgroundColor = NSColor.controlAccentColor.withAlphaComponent(0.14).cgColor
         previewIconWell.frame = NSRect(x: 28, y: 344, width: 40, height: 40)
@@ -217,7 +217,7 @@ final class ShortcutEditorController: NSWindowController, NSWindowDelegate {
         // Grouped card container for form fields.
         let card = NSView(frame: NSRect(x: 28, y: 90, width: 379, height: 228))
         card.wantsLayer = true
-        card.layer?.cornerRadius = 12
+        card.layer?.cornerRadius = 10
         card.layer?.cornerCurve = .continuous
         card.layer?.backgroundColor = NSColor.controlBackgroundColor.cgColor
         card.layer?.borderWidth = 0.5

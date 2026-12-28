@@ -18,41 +18,58 @@ enum ShortcutSymbols {
     }
 }
 
-private final class GlassPillView: NSVisualEffectView {
-    let rimLayer = CAGradientLayer()
-    let rimMask = CAShapeLayer()
-    let tintLayer = CALayer()
-    private let cornerRadiusValue: CGFloat
+/// Generates a crisp stretchable mask image so NSVisualEffectView clips blur
+/// cleanly to rounded corners with zero jagged edges or fringe artifacts.
+private func makeRoundedMaskImage(cornerRadius: CGFloat) -> NSImage {
+    let side = cornerRadius * 2 + 2
+    let img = NSImage(size: NSSize(width: side, height: side), flipped: false) { rect in
+        NSColor.black.setFill()
+        NSBezierPath(roundedRect: rect, xRadius: cornerRadius, yRadius: cornerRadius).fill()
+        return true
+    }
+    img.capInsets = NSEdgeInsets(top: cornerRadius, left: cornerRadius, bottom: cornerRadius, right: cornerRadius)
+    img.resizingMode = .stretch
+    return img
+}
+
+private final class MinimalSurfaceView: NSView {
+    private let effectView = NSVisualEffectView()
+    private let tintView = NSView()
+    private let borderLayer = CALayer()
+    private let radius: CGFloat
 
     init(frame: NSRect, cornerRadius: CGFloat) {
-        self.cornerRadiusValue = cornerRadius
+        self.radius = cornerRadius
         super.init(frame: frame)
-        material = .hudWindow
-        blendingMode = .behindWindow
-        state = .active
         wantsLayer = true
         layer?.cornerRadius = cornerRadius
         layer?.cornerCurve = .continuous
         layer?.masksToBounds = true
 
-        // Subtle cool-neutral glass tint for legibility over both bright and dark wallpapers.
-        tintLayer.backgroundColor = NSColor(srgbRed: 0.08, green: 0.09, blue: 0.12, alpha: 0.34).cgColor
-        layer?.addSublayer(tintLayer)
+        // Clean frosted graphite surface using Apple's supported maskImage for sharp blur corners.
+        effectView.frame = bounds
+        effectView.autoresizingMask = [.width, .height]
+        effectView.material = .popover
+        effectView.blendingMode = .behindWindow
+        effectView.state = .active
+        effectView.appearance = NSAppearance(named: .darkAqua)
+        effectView.maskImage = makeRoundedMaskImage(cornerRadius: cornerRadius)
+        addSubview(effectView)
 
-        // Delicate specular rim highlight (brighter along top edge, receding at bottom).
-        rimLayer.colors = [
-            NSColor.white.withAlphaComponent(0.36).cgColor,
-            NSColor.white.withAlphaComponent(0.14).cgColor,
-            NSColor.white.withAlphaComponent(0.08).cgColor
-        ]
-        rimLayer.locations = [0.0, 0.45, 1.0]
-        rimLayer.startPoint = CGPoint(x: 0.5, y: 1.0)
-        rimLayer.endPoint = CGPoint(x: 0.5, y: 0.0)
-        rimMask.fillColor = NSColor.clear.cgColor
-        rimMask.strokeColor = NSColor.white.cgColor
-        rimMask.lineWidth = 1.5
-        rimLayer.mask = rimMask
-        layer?.addSublayer(rimLayer)
+        // Subtle neutral dark tint for crisp contrast on any wallpaper (no harsh neon).
+        tintView.frame = bounds
+        tintView.autoresizingMask = [.width, .height]
+        tintView.wantsLayer = true
+        tintView.layer?.backgroundColor = NSColor(srgbRed: 0.09, green: 0.095, blue: 0.11, alpha: 0.72).cgColor
+        addSubview(tintView)
+
+        // Uniform 1px hairline border matching the exact concentric radius.
+        borderLayer.cornerRadius = cornerRadius
+        borderLayer.cornerCurve = .continuous
+        borderLayer.borderWidth = 1.0
+        borderLayer.borderColor = NSColor.white.withAlphaComponent(0.14).cgColor
+        borderLayer.frame = bounds
+        layer?.addSublayer(borderLayer)
     }
 
     required init?(coder: NSCoder) {
@@ -63,33 +80,23 @@ private final class GlassPillView: NSVisualEffectView {
         super.layout()
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-        tintLayer.frame = bounds
-        rimLayer.frame = bounds
-        let inset = bounds.insetBy(dx: 0.75, dy: 0.75)
-        rimMask.path = CGPath(
-            roundedRect: inset,
-            cornerWidth: max(0, cornerRadiusValue - 0.75),
-            cornerHeight: max(0, cornerRadiusValue - 0.75),
-            transform: nil
-        )
+        borderLayer.frame = bounds
         CATransaction.commit()
     }
 }
 
 private final class StripSlotView: NSView {
-    let iconView = NSImageView()
-    let titleLabel = NSTextField(labelWithString: "")
+    private let iconView = NSImageView()
+    private let titleLabel = NSTextField(labelWithString: "")
 
     override init(frame: NSRect) {
         super.init(frame: frame)
         wantsLayer = true
 
         iconView.imageScaling = .scaleProportionallyUpOrDown
-        iconView.contentTintColor = .white
         iconView.translatesAutoresizingMaskIntoConstraints = false
 
-        titleLabel.font = NSFont.systemFont(ofSize: 12, weight: .medium)
-        titleLabel.textColor = NSColor.white.withAlphaComponent(0.92)
+        titleLabel.font = NSFont.systemFont(ofSize: 11.5, weight: .medium)
         titleLabel.alignment = .center
         titleLabel.lineBreakMode = .byTruncatingTail
         titleLabel.maximumNumberOfLines = 1
@@ -100,13 +107,13 @@ private final class StripSlotView: NSView {
 
         NSLayoutConstraint.activate([
             iconView.centerXAnchor.constraint(equalTo: centerXAnchor),
-            iconView.topAnchor.constraint(equalTo: topAnchor, constant: 14),
-            iconView.widthAnchor.constraint(equalToConstant: 24),
-            iconView.heightAnchor.constraint(equalToConstant: 22),
+            iconView.topAnchor.constraint(equalTo: topAnchor, constant: 13),
+            iconView.widthAnchor.constraint(equalToConstant: 21),
+            iconView.heightAnchor.constraint(equalToConstant: 20),
 
-            titleLabel.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 8),
-            titleLabel.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -8),
-            titleLabel.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -11)
+            titleLabel.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 6),
+            titleLabel.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -6),
+            titleLabel.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -10)
         ])
     }
 
@@ -116,35 +123,30 @@ private final class StripSlotView: NSView {
 
     func configure(with shortcut: Shortcut, selected: Bool) {
         let weight: NSFont.Weight = selected ? .semibold : .regular
-        let config = NSImage.SymbolConfiguration(pointSize: 19, weight: weight)
+        let config = NSImage.SymbolConfiguration(pointSize: 17, weight: weight)
         iconView.image = NSImage(systemSymbolName: ShortcutSymbols.name(for: shortcut.kind), accessibilityDescription: shortcut.label)?
             .withSymbolConfiguration(config)
+        iconView.contentTintColor = selected ? .white : NSColor.white.withAlphaComponent(0.66)
         titleLabel.stringValue = shortcut.label
-
-        NSAnimationContext.runAnimationGroup { ctx in
-            ctx.duration = 0.14
-            ctx.timingFunction = CAMediaTimingFunction(name: .easeOut)
-            iconView.animator().alphaValue = selected ? 1.0 : 0.78
-            titleLabel.animator().alphaValue = selected ? 1.0 : 0.74
-        }
-        titleLabel.font = NSFont.systemFont(ofSize: 12, weight: selected ? .semibold : .medium)
+        titleLabel.textColor = selected ? .white : NSColor.white.withAlphaComponent(0.62)
+        titleLabel.font = NSFont.systemFont(ofSize: 11.5, weight: selected ? .semibold : .medium)
     }
 }
 
 private final class StripContentView: NSView {
-    private let pillWidth: CGFloat = 620
-    private let pillHeight: CGFloat = 82
-    private let slotPadding: CGFloat = 7
+    // Mathematically concentric geometry: outer radius (18) = inner radius (12) + padding (6).
+    private let pillWidth: CGFloat = 580
+    private let pillHeight: CGFloat = 74
+    private let outerRadius: CGFloat = 18
+    private let slotPadding: CGFloat = 6
     private let slotSpacing: CGFloat = 4
+    private var innerRadius: CGFloat { outerRadius - slotPadding } // 12pt
 
-    private let stripGlass: GlassPillView
-    private let selectionCapsule = NSView()
-    private let selectionRim = CAGradientLayer()
-    private let selectionMask = CAShapeLayer()
+    private let stripSurface: MinimalSurfaceView
+    private let selectionPill = NSView()
     private var slotViews: [StripSlotView] = []
 
-    private let chipGlass: GlassPillView
-    private let chipIconWell = NSView()
+    private let chipSurface: MinimalSurfaceView
     private let chipIconView = NSImageView()
     private let chipLabel = NSTextField(labelWithString: "")
 
@@ -153,13 +155,13 @@ private final class StripContentView: NSView {
     }
 
     override init(frame: NSRect) {
-        stripGlass = GlassPillView(
-            frame: NSRect(x: 40, y: 20, width: 620, height: 82),
-            cornerRadius: 24
+        stripSurface = MinimalSurfaceView(
+            frame: NSRect(x: 40, y: 18, width: 580, height: 74),
+            cornerRadius: 18
         )
-        chipGlass = GlassPillView(
-            frame: NSRect(x: 240, y: 34, width: 220, height: 50),
-            cornerRadius: 25
+        chipSurface = MinimalSurfaceView(
+            frame: NSRect(x: 240, y: 32, width: 200, height: 42),
+            cornerRadius: 21
         )
         super.init(frame: frame)
         wantsLayer = true
@@ -179,80 +181,42 @@ private final class StripContentView: NSView {
     }
 
     private func buildStrip() {
-        // Outer soft ambient shadow (applied on a container layer via panel shadow or view shadow).
-        stripGlass.frame = NSRect(x: (bounds.width - pillWidth) / 2.0, y: 20, width: pillWidth, height: pillHeight)
-        stripGlass.shadow = makeSoftShadow(radius: 22, opacity: 0.34, yOffset: -8)
+        stripSurface.frame = NSRect(x: (bounds.width - pillWidth) / 2.0, y: 18, width: pillWidth, height: pillHeight)
 
-        // Sliding Liquid Glass highlight capsule behind the active slot.
-        selectionCapsule.wantsLayer = true
-        selectionCapsule.frame = slotFrame(for: 0)
-        selectionCapsule.layer?.cornerRadius = 17
-        selectionCapsule.layer?.cornerCurve = .continuous
-        selectionCapsule.layer?.backgroundColor = NSColor(srgbRed: 0.08, green: 0.52, blue: 1.0, alpha: 0.52).cgColor
-
-        selectionRim.colors = [
-            NSColor.white.withAlphaComponent(0.55).cgColor,
-            NSColor.white.withAlphaComponent(0.18).cgColor
-        ]
-        selectionRim.startPoint = CGPoint(x: 0.5, y: 1.0)
-        selectionRim.endPoint = CGPoint(x: 0.5, y: 0.0)
-        selectionMask.fillColor = NSColor.clear.cgColor
-        selectionMask.strokeColor = NSColor.white.cgColor
-        selectionMask.lineWidth = 1.25
-        selectionRim.mask = selectionMask
-        selectionCapsule.layer?.addSublayer(selectionRim)
-        updateSelectionRim()
-
-        stripGlass.addSubview(selectionCapsule)
+        // Minimal translucent highlight pill (macOS Spotlight/Command-palette feel).
+        selectionPill.wantsLayer = true
+        selectionPill.frame = slotFrame(for: 0)
+        selectionPill.layer?.cornerRadius = innerRadius
+        selectionPill.layer?.cornerCurve = .continuous
+        selectionPill.layer?.backgroundColor = NSColor.white.withAlphaComponent(0.15).cgColor
+        selectionPill.layer?.borderWidth = 0.5
+        selectionPill.layer?.borderColor = NSColor.white.withAlphaComponent(0.22).cgColor
+        stripSurface.addSubview(selectionPill)
 
         for i in 0..<5 {
             let slotView = StripSlotView(frame: slotFrame(for: i))
-            stripGlass.addSubview(slotView)
+            stripSurface.addSubview(slotView)
             slotViews.append(slotView)
         }
 
-        addSubview(stripGlass)
+        addSubview(stripSurface)
         refreshLabels()
     }
 
     private func buildChip() {
-        chipGlass.isHidden = true
-        chipGlass.shadow = makeSoftShadow(radius: 18, opacity: 0.32, yOffset: -6)
-
-        chipIconWell.wantsLayer = true
-        chipIconWell.layer?.cornerRadius = 17
-        chipIconWell.layer?.backgroundColor = NSColor(srgbRed: 0.08, green: 0.52, blue: 1.0, alpha: 0.78).cgColor
-        chipIconWell.frame = NSRect(x: 8, y: 8, width: 34, height: 34)
+        chipSurface.isHidden = true
 
         chipIconView.imageScaling = .scaleProportionallyUpOrDown
         chipIconView.contentTintColor = .white
-        chipIconView.frame = NSRect(x: 8, y: 8, width: 18, height: 18)
-        chipIconWell.addSubview(chipIconView)
+        chipIconView.frame = NSRect(x: 15, y: 12, width: 18, height: 18)
 
-        chipLabel.font = NSFont.systemFont(ofSize: 13.5, weight: .semibold)
+        chipLabel.font = NSFont.systemFont(ofSize: 13, weight: .semibold)
         chipLabel.textColor = .white
         chipLabel.lineBreakMode = .byTruncatingTail
 
-        chipGlass.addSubview(chipIconWell)
-        chipGlass.addSubview(chipLabel)
-        addSubview(chipGlass)
-    }
-
-    private func makeSoftShadow(radius: CGFloat, opacity: Float, yOffset: CGFloat) -> NSShadow {
-        let shadow = NSShadow()
-        shadow.shadowColor = NSColor.black.withAlphaComponent(CGFloat(opacity))
-        shadow.shadowBlurRadius = radius
-        shadow.shadowOffset = NSSize(width: 0, height: yOffset)
-        return shadow
-    }
-
-    private func updateSelectionRim() {
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
-        selectionRim.frame = selectionCapsule.bounds
-        let inset = selectionCapsule.bounds.insetBy(dx: 0.65, dy: 0.65)
-        selectionMask.path = CGPath(roundedRect: inset, cornerWidth: 16.35, cornerHeight: 16.35, transform: nil)
-        CATransaction.commit()
+        chipSurface.addSubview(chipIconView)
+        chipSurface.addSubview(chipLabel)
+        addSubview(chipSurface)
     }
 
     private func refreshLabels() {
@@ -266,48 +230,46 @@ private final class StripContentView: NSView {
         guard shortcuts.count == 5 else { return }
 
         if index >= 0 && index < 5 {
-            stripGlass.isHidden = false
-            chipGlass.isHidden = true
+            stripSurface.isHidden = false
+            chipSurface.isHidden = true
+            stripSurface.frame.origin.x = (bounds.width - pillWidth) / 2.0
 
-            stripGlass.frame.origin.x = (bounds.width - pillWidth) / 2.0
             let targetFrame = slotFrame(for: index)
-
             if animateSelection {
                 NSAnimationContext.runAnimationGroup { ctx in
-                    ctx.duration = 0.16
-                    ctx.timingFunction = CAMediaTimingFunction(controlPoints: 0.22, 1.0, 0.36, 1.0)
-                    selectionCapsule.animator().frame = targetFrame
+                    ctx.duration = 0.14
+                    ctx.timingFunction = CAMediaTimingFunction(controlPoints: 0.25, 1.0, 0.4, 1.0)
+                    selectionPill.animator().frame = targetFrame
                 }
             } else {
-                selectionCapsule.frame = targetFrame
+                selectionPill.frame = targetFrame
             }
-            updateSelectionRim()
 
             for i in 0..<5 {
                 slotViews[i].configure(with: shortcuts[i], selected: i == index)
             }
         } else if index >= 5 && index < 10 {
-            stripGlass.isHidden = true
-            chipGlass.isHidden = false
+            stripSurface.isHidden = true
+            chipSurface.isHidden = false
 
             let active = shortcuts[index - 5]
-            let config = NSImage.SymbolConfiguration(pointSize: 15, weight: .semibold)
+            let config = NSImage.SymbolConfiguration(pointSize: 14, weight: .semibold)
             chipIconView.image = NSImage(systemSymbolName: ShortcutSymbols.name(for: active.kind), accessibilityDescription: active.label)?
                 .withSymbolConfiguration(config)
             chipLabel.stringValue = active.label
             chipLabel.sizeToFit()
 
             let textWidth = min(chipLabel.frame.width, 220)
-            let chipWidth = 52 + textWidth + 20
-            chipGlass.frame = NSRect(
+            let chipWidth = 40 + textWidth + 18
+            chipSurface.frame = NSRect(
                 x: (bounds.width - chipWidth) / 2.0,
-                y: 34,
+                y: 32,
                 width: chipWidth,
-                height: 50
+                height: 42
             )
             chipLabel.frame = NSRect(
-                x: 50,
-                y: (50 - chipLabel.frame.height) / 2.0,
+                x: 40,
+                y: (42 - chipLabel.frame.height) / 2.0,
                 width: textWidth,
                 height: chipLabel.frame.height
             )
@@ -322,18 +284,18 @@ final class OverlayController {
     private var hideGeneration = 0
 
     init(shortcuts: [Shortcut]) {
-        contentView = StripContentView(frame: NSRect(x: 0, y: 0, width: 700, height: 122))
+        contentView = StripContentView(frame: NSRect(x: 0, y: 0, width: 660, height: 110))
         contentView.shortcuts = shortcuts
 
         panel = NSPanel(
-            contentRect: NSRect(x: 0, y: 0, width: 700, height: 122),
+            contentRect: NSRect(x: 0, y: 0, width: 660, height: 110),
             styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered,
             defer: false
         )
         panel.isOpaque = false
         panel.backgroundColor = .clear
-        panel.hasShadow = false
+        panel.hasShadow = true
         panel.ignoresMouseEvents = true
         panel.level = .statusBar
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle, .transient]
@@ -353,7 +315,7 @@ final class OverlayController {
             hideGeneration += 1
             let gen = hideGeneration
             NSAnimationContext.runAnimationGroup({ ctx in
-                ctx.duration = 0.14
+                ctx.duration = 0.12
                 ctx.timingFunction = CAMediaTimingFunction(name: .easeIn)
                 panel.animator().alphaValue = 0
             }, completionHandler: { [weak self] in
@@ -373,8 +335,8 @@ final class OverlayController {
         let screen = NSScreen.screens.first(where: { NSMouseInRect(mouse, $0.frame, false) }) ?? NSScreen.main
         if let screen {
             let visible = screen.visibleFrame
-            let width = min(700.0, visible.width - 24.0)
-            let height: CGFloat = 122.0
+            let width = min(660.0, visible.width - 24.0)
+            let height: CGFloat = 110.0
             let originX = visible.midX - width / 2.0
             let originY = visible.minY + 10.0
             panel.setFrame(NSRect(x: originX, y: originY, width: width, height: height), display: true)
@@ -389,8 +351,9 @@ final class OverlayController {
             panel.alphaValue = 0
             panel.orderFrontRegardless()
         }
+        panel.invalidateShadow()
         NSAnimationContext.runAnimationGroup { ctx in
-            ctx.duration = 0.16
+            ctx.duration = 0.14
             ctx.timingFunction = CAMediaTimingFunction(name: .easeOut)
             panel.animator().alphaValue = 1
         }
