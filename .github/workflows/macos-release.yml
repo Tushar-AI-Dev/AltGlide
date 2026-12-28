@@ -1,0 +1,44 @@
+name: macOS Build & Release
+
+on:
+  pull_request:
+    paths:
+      - "macos/**"
+      - ".github/workflows/macos-release.yml"
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-macos:
+    runs-on: macos-14
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build, test, and package DMG
+        run: |
+          cd macos
+          chmod +x build.sh
+          ./build.sh
+
+      - name: Verify DMG
+        run: hdiutil verify macos/dist/AltGlide-macOS.dmg
+
+      - name: Upload DMG artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AltGlide-macOS
+          path: macos/dist/AltGlide-macOS.dmg
+          if-no-files-found: error
+
+      - name: Attach DMG to Release
+        if: github.event_name == 'release'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: macos/dist/AltGlide-macOS.dmg
