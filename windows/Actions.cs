@@ -8,23 +8,25 @@ namespace AltGlide;
 
 static class Actions
 {
-    static readonly string Settings=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"AltGlide","book.txt");
-    public static void Pick()
+    static void Activate(Shortcut shortcut)
     {
-        using var picker=new FolderBrowserDialog { Description="Choose your Book folder",UseDescriptionForTitle=true };
-        if(picker.ShowDialog()!=DialogResult.OK) return;
-        Directory.CreateDirectory(Path.GetDirectoryName(Settings)!);
-        File.WriteAllText(Settings,picker.SelectedPath);
-    }
-    static string? Book()
-    {
-        if(File.Exists(Settings)) {
-            string path=File.ReadAllText(Settings);
-            if(Directory.Exists(path)) return path;
-            return null;
+        if(shortcut.Error(true) is string error) throw new InvalidOperationException(error);
+        string notepad=Path.Combine(Environment.SystemDirectory,"notepad.exe");
+        switch(shortcut.Kind)
+        {
+            case ShortcutKind.Notes: Launch("obsidian","obsidian://open",notepad); break;
+            case ShortcutKind.Notepad: Open(notepad); break;
+            case ShortcutKind.ChatGPT: Launch("chatgpt","chatgpt://","https://chatgpt.com/"); break;
+            case ShortcutKind.Documents:
+                string documents=Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+                if(string.IsNullOrEmpty(documents)) throw new DirectoryNotFoundException("Documents folder unavailable.");
+                Open(documents); break;
+            case ShortcutKind.File:
+            case ShortcutKind.Folder:
+            case ShortcutKind.Website: Open(shortcut.Target); break;
+            case ShortcutKind.PlayPause: Key(0xb3); break;
+            case ShortcutKind.Mute: Key(0xad); break;
         }
-        return DriveInfo.GetDrives().Where(d=>d.DriveType is DriveType.Fixed or DriveType.Removable)
-            .Select(d=>Path.Combine(d.Name,@"AIML\AIML\pdf")).FirstOrDefault(Directory.Exists);
     }
     static void Open(string path) => Process.Start(new ProcessStartInfo(path){UseShellExecute=true});
     static void Launch(string protocol,string uri,string fallback)
@@ -67,19 +69,16 @@ static class Actions
             throw new InvalidOperationException("The player declined the seek request.");
     }
     static readonly SemaphoreSlim queue=new(1);
-    public static async Task Run(string action,int steps=1)
+    public static async Task Run(string action,int steps,Shortcut[] shortcuts)
     {
         await queue.WaitAsync();
         try {
             switch(action)
             {
-                case "Button0": Launch("obsidian","obsidian://open","notepad.exe"); break;
-                case "Button1": Launch("chatgpt","chatgpt://","https://chatgpt.com/"); break;
-                case "Button2":
-                    if(await Task.Run(Book) is string path) Open(path); else Pick();
+                case "Button0" or "Button1" or "Button2" or "Button3" or "Button4":
+                    Activate(shortcuts[action[^1]-'0']);
                     break;
-                case "Button3": Key(0xb3); break;
-                case "Button4": case "V": Key(0xad); break;
+                case "V": Key(0xad); break;
                 case "Circle": Open("microsoft.windows.camera:"); break;
                 case "Caret":
                     string terminal=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),@"Microsoft\WindowsApps\wt.exe");

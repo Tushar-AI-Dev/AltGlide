@@ -7,7 +7,10 @@ sealed class Program : Form
     [DllImport("user32")] static extern short GetAsyncKeyState(int key);
     static bool Alt => GetAsyncKeyState(0xa4)<0 || GetAsyncKeyState(0xa5)<0;
     readonly RawPad pad=new();
-    readonly Overlay overlay=new();
+    readonly ShortcutStore store=ShortcutStore.Local();
+    readonly Overlay overlay;
+    Shortcut[] shortcuts;
+    ShortcutEditor? editor;
     readonly NotifyIcon tray=new(){ Text="AltGlide", Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath) };
     readonly System.Windows.Forms.Timer timer=new(){Interval=16};
     readonly ToolStripMenuItem pause=new("Pause gestures"){CheckOnClick=true};
@@ -27,12 +30,12 @@ sealed class Program : Form
     }
     Program()
     {
+        shortcuts=store.Load();
+        overlay=new Overlay(shortcuts);
         var menu=new ContextMenuStrip();
         menu.Items.Add(status);
         menu.Items.Add("Preview strip",null,(_,_)=>Preview());
-        menu.Items.Add("Choose Book folder…",null,(_,_)=>{
-            try { Actions.Pick(); } catch(Exception ex) { Notice(ex.Message); }
-        });
+        menu.Items.Add("Customize shortcuts…",null,(_,_)=>Customize());
         pause.CheckedChanged+=(_,_)=>{ Cancel(); tray.Text=pause.Checked?"AltGlide (paused)":"AltGlide"; };
         menu.Items.Add(pause);
         menu.Items.Add(new ToolStripSeparator());
@@ -48,7 +51,22 @@ sealed class Program : Form
         };
         timer.Start();
         if(!pad.Register(Handle)) { status.Text=pad.Status; Notice(status.Text); }
-        else Notice("Hold either Alt key and slide along the top of your touchpad. Lift to select.");
+        else Notice(store.Warning ?? "Hold Alt and slide along the top of your touchpad. Right-click the tray icon to customize.");
+    }
+    void Customize()
+    {
+        if(editor!=null) { editor.Activate(); return; }
+        Cancel();
+        using var dialog=new ShortcutEditor(shortcuts,store);
+        editor=dialog;
+        try
+        {
+            if(dialog.ShowDialog()!=DialogResult.OK) return;
+            shortcuts=dialog.Items;
+            overlay.SetShortcuts(shortcuts);
+            Preview();
+        }
+        finally { editor=null; }
     }
     void Preview() { Cancel(); overlay.Display(2); hideAt=Environment.TickCount64+2500; }
     void Notice(string message)
@@ -60,7 +78,7 @@ sealed class Program : Form
     void Cancel() { stroke=null; hideAt=0; overlay.Display(-1); }
     async void Execute(string action,int steps=1)
     {
-        try { await Actions.Run(action,steps); }
+        try { await Actions.Run(action,steps,shortcuts); }
         catch(Exception ex) { if(!IsDisposed) Notice(ex.Message); }
     }
     void Sample(int state,double x,double y)
@@ -88,7 +106,7 @@ sealed class Program : Form
     protected override void WndProc(ref Message m)
     {
         if(m.Msg==0xfe) { pad.Reset(); Cancel(); }
-        if(m.Msg==0xff && !pause.Checked)
+        if(m.Msg==0xff && !pause.Checked && editor==null)
         {
             if(Alt)
             {

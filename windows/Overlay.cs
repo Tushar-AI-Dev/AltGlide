@@ -15,16 +15,30 @@ sealed class Overlay : Form
     }
     readonly Dictionary<int,Bitmap> cache=new();
     int last=-1;
-    public Overlay() { StartPosition=FormStartPosition.Manual; FormBorderStyle=FormBorderStyle.None; ShowInTaskbar=false; TopMost=true; AutoScaleMode=AutoScaleMode.None; }
+    Shortcut[] shortcuts;
+    public Overlay(Shortcut[] shortcuts)
+    {
+        this.shortcuts=shortcuts;
+        StartPosition=FormStartPosition.Manual;
+        FormBorderStyle=FormBorderStyle.None;
+        ShowInTaskbar=false;
+        TopMost=true;
+        AutoScaleMode=AutoScaleMode.None;
+    }
+    public void SetShortcuts(Shortcut[] items)
+    {
+        Display(-1);
+        shortcuts=items;
+        foreach(var b in cache.Values) b.Dispose();
+        cache.Clear();
+    }
     public void Display(int index)
     {
         if(index<0) { Hide(); last=-1; return; }
         if(last==index && Visible) return;
         if(!cache.TryGetValue(index,out var art))
         {
-            using var file=typeof(Overlay).Assembly.GetManifestResourceStream($"AltGlide.Assets.hud{index}.png")!;
-            using var png=new Bitmap(file);
-            cache[index]=art=new Bitmap(png);
+            cache[index]=art=StripArt.Draw(shortcuts,index);
         }
         var area=Screen.FromPoint(Cursor.Position).WorkingArea;
         Location=new Point(area.Left,area.Top);

@@ -2,7 +2,7 @@
 
 Hold either **Alt** key and slide across the top edge of your touchpad. Lift your finger to open the highlighted shortcut. Release Alt first to cancel.
 
-![AltGlide showing Notes, ChatGPT, Book, Play/Pause and Mute](strip-preview.png)
+![Windows shortcuts with Documents selected](windows/Assets/shortcuts.png)
 
 ## Download and install
 
@@ -23,6 +23,8 @@ The updated reader shares the touchpad with KDE to avoid lost release events. Th
 [Download AltGlide-Windows-x64.zip](https://github.com/vedantreddy45/AltGlide/releases/latest/download/AltGlide-Windows-x64.zip). The ZIP includes the .NET runtime. **You don't need to install .NET or the SDK.**
 
 If AltGlide is running, right-click the blue A in the system tray and choose **Exit**. Select **Extract All** on the ZIP, then run **AltGlide.exe**. Double-click the tray icon to preview the strip.
+
+Right-click the blue A and select **Customize shortcuts** to rename any of the five buttons and assign an app, file, folder, website or media control. For example, point the second button at your preferred AI assistant and the third at your study folder. Changes apply immediately when you save.
 
 Requires x64 Windows 10 version 2004 or later or Windows 11 with a Precision Touchpad. The portable build is unsigned. See the [Windows guide](windows/README.md) for troubleshooting and source builds.
 

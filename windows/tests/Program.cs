@@ -39,6 +39,44 @@ foreach(int sign in new[]{-1,1})
 Check(!RawPad.Valid(16,uint.MaxValue,2),"overflow");
 Check(!RawPad.Valid(15,8,2),"truncated");
 Check(RawPad.Valid(16,8,2),"batch");
+var config=Directory.CreateTempSubdirectory("AltGlideTest-");
+try
+{
+    var store=new ShortcutStore(config.FullName);
+    var defaults=store.Load();
+    Check(defaults.Length==5 && defaults[2].Kind==ShortcutKind.Documents,"portable folder default");
+    string old=Path.Combine(config.FullName,"book.txt");
+    File.WriteAllText(old,config.FullName);
+    var items=store.Load();
+    Check(items[2]==new Shortcut("Book",ShortcutKind.Folder,config.FullName),"legacy Book folder");
+    items[0]=new("Read me",ShortcutKind.File,old);
+    items[1]=new("My AI",ShortcutKind.Website,"https://example.org/chat?q=hello%20world");
+    items[3]=new("Music",ShortcutKind.PlayPause);
+    items[4]=new("Edit",ShortcutKind.Notepad);
+    Check(items.All(s=>s.Error(true)==null),"valid targets");
+    store.Save(items);
+    Check(new ShortcutStore(config.FullName).Load().SequenceEqual(items),"restore edited shortcuts");
+    Check(File.ReadAllText(old)==config.FullName,"legacy file unchanged");
+    Check((items[1] with { Label=" " }).Error(false)!=null,"empty name");
+    Check((items[1] with { Label=new string('x',Shortcut.MaxLabel+1) }).Error(false)!=null,"long name");
+    foreach(string bad in new[]{"example.org","file:///C:/app.exe","javascript:alert(1)","https://","https://a:b@example.org/"})
+        Check((items[1] with { Target=bad }).Error(false)!=null,"invalid website "+bad);
+    Check((items[0] with {Target="readme.txt"}).Error(false)!=null,"relative file");
+    Check((items[0] with {Target=config.FullName}).Error(true)!=null,"folder as file");
+    Check((items[2] with {Target=old}).Error(true)!=null,"file as folder");
+    Check((items[2] with {Target=Path.Combine(config.FullName,"missing")}).Error(true)!=null,"missing folder");
+    Check((items[2] with {Kind=(ShortcutKind)1000}).Error(false)!=null,"unknown action");
+    var json=Path.Combine(config.FullName,"shortcuts.json");
+    foreach(string broken in new[]{"{","null","[]","[null,null,null,null,null]"})
+    {
+        File.WriteAllText(json,broken);
+        Check(store.Load().SequenceEqual(defaults) && store.Warning!=null,"bad config recovery");
+        Check(File.ReadAllText(json)==broken,"preserve unreadable config");
+    }
+    store.Save(defaults);
+    Check(store.Load().SequenceEqual(defaults) && store.Warning==null,"save after recovery");
+}
+finally { config.Delete(true); }
 if(OperatingSystem.IsWindows())
 {
     // Exercise the actual registration API without a physical touch or visible window.
