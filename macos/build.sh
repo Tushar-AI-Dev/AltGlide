@@ -11,6 +11,7 @@ swiftc -O \
     -framework AppKit \
     -framework AudioToolbox \
     -framework CoreGraphics \
+    -framework QuartzCore \
     -framework UserNotifications \
     Sources/AltGlide/Gestures.swift \
     Sources/AltGlide/Shortcuts.swift \
