@@ -2,19 +2,15 @@ namespace AltGlide;
 
 internal sealed class ShortcutEditor : Form
 {
-    static readonly Color Ink=Color.FromArgb(27,38,57), Muted=Color.FromArgb(76,91,112),
-        Blue=Color.FromArgb(0,95,184), Pale=Color.FromArgb(226,240,255);
-    static readonly (ShortcutKind Kind,string Name,string Label,string Hint)[] Choices=
+    static readonly Color Ink=Color.FromArgb(25,35,52), Muted=Color.FromArgb(79,96,119),
+        Blue=Color.FromArgb(0,95,184), Pale=Color.FromArgb(236,242,250);
+    static readonly (ShortcutKind Kind,string Name,string Hint)[] Choices=
     [
-        (ShortcutKind.File,"App or file","File","Choose an app, shortcut or document you trust."),
-        (ShortcutKind.Folder,"Folder","Folder","Choose any folder you want to open."),
-        (ShortcutKind.Website,"Website","Website","Opens in your default browser. Use an https:// or http:// address."),
-        (ShortcutKind.Notes,"Obsidian or Notepad","Notes","Opens Obsidian when registered, otherwise Notepad."),
-        (ShortcutKind.Notepad,"Notepad","Notepad","Opens Windows Notepad."),
-        (ShortcutKind.ChatGPT,"ChatGPT app or web","ChatGPT","Opens the registered ChatGPT app or chatgpt.com."),
-        (ShortcutKind.Documents,"Documents folder","Documents","Opens your Windows Documents folder."),
-        (ShortcutKind.PlayPause,"Play or pause media","Play/Pause","Sends the Windows play/pause media key."),
-        (ShortcutKind.Mute,"Toggle mute","Mute","Mutes or unmutes your system audio.")
+        (ShortcutKind.Folder,"Folder","Select a folder to open in File Explorer."),
+        (ShortcutKind.App,"App","Select a trusted app (.exe) or Windows shortcut (.lnk)."),
+        (ShortcutKind.Web,"Web","Enter a full https:// or http:// address to open in your browser."),
+        (ShortcutKind.Mute,"Mute","Toggle system audio on or off."),
+        (ShortcutKind.PlayPause,"Play/Pause","Play or pause your current media.")
     ];
 
     public Shortcut[] Items { get; }
@@ -25,7 +21,7 @@ internal sealed class ShortcutEditor : Form
     readonly ComboBox action=new(){DropDownStyle=ComboBoxStyle.DropDownList,AccessibleName="Action"};
     readonly TextBox target=new(){AccessibleName="Destination"};
     readonly Label destination=new(), hint=new();
-    readonly Button browse=new();
+    readonly Button browse=new(), clear=new();
     int selected;
     bool loading;
 
@@ -35,45 +31,45 @@ internal sealed class ShortcutEditor : Form
         original=shortcuts;
         Items=(Shortcut[])shortcuts.Clone();
         SuspendLayout();
-        Text="AltGlide";
+        Text="AltGlide Dashboard";
         Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         FormBorderStyle=FormBorderStyle.FixedDialog;
         StartPosition=FormStartPosition.CenterScreen;
         MaximizeBox=MinimizeBox=false;
         AutoScaleDimensions=new SizeF(96,96);
         AutoScaleMode=AutoScaleMode.Dpi;
-        ClientSize=new Size(704,452);
+        ClientSize=new Size(724,458);
         BackColor=Color.White;
         ForeColor=Ink;
         Font=new Font("Segoe UI",10);
-        Add(new Label{Text="Customize shortcuts",Font=new Font("Segoe UI",16,FontStyle.Bold)},24,16,646,36);
-        Add(new Label{Text="Choose a button in left-to-right order, then set what it opens.",ForeColor=Muted},26,55,650,26);
-        Add(new Panel{BackColor=Color.FromArgb(225,231,238)},24,92,656,1);
+        Add(new Label{Text="Customize your strip",Font=new Font("Segoe UI",16,FontStyle.Bold)},24,16,475,35);
+        Add(new Label{Text="Select a slot, then choose an action. Empty slots do nothing.",ForeColor=Muted},26,54,666,25);
+        var reset=ButtonAt("Reset strip",572,17,126,34);
         for(int i=0;i<slots.Length;i++)
         {
             int slot=i;
-            var button=slots[i]=ButtonAt("",24,112+i*50,214,44);
-            button.TextAlign=ContentAlignment.MiddleLeft;
-            button.Padding=new Padding(10,0,2,0);
+            var button=slots[i]=ButtonAt("",26+i*136,92,128,72);
+            button.TextAlign=ContentAlignment.MiddleCenter;
             button.AutoEllipsis=true;
             button.UseMnemonic=false;
             button.Click+=(_,_)=>SelectSlot(slot);
         }
-        Add(new Label{Text="Button name"},268,110,410,23);
-        Add(nameBox,268,135,412,27);
-        Add(new Label{Text="Action"},268,176,410,23);
+        Add(new Label{Text="Action"},26,191,315,24);
         foreach(var entry in Choices) action.Items.Add(entry.Name);
-        Add(action,268,201,412,28);
-        Add(destination,268,243,410,23);
-        Add(target,268,268,310,27);
+        Add(action,26,217,318,28);
+        Add(new Label{Text="Button name"},366,191,332,24);
+        Add(nameBox,366,217,332,28);
+        Add(destination,26,262,600,23);
+        Add(target,26,287,556,27);
         Style(browse,"Browse…");
-        Add(browse,590,266,90,31);
-        Add(hint,268,307,412,54);
+        Add(browse,594,285,104,31);
+        Add(hint,26,327,672,45);
         hint.ForeColor=Muted;
-        Add(new Panel{BackColor=Color.FromArgb(225,231,238)},24,374,656,1);
-        var reset=ButtonAt("Reset this button",24,393,162,38);
-        var cancel=ButtonAt("Cancel",429,393,102,38);
-        var save=ButtonAt("Save changes",541,393,139,38);
+        Add(new Panel{BackColor=Color.FromArgb(218,226,238)},26,383,672,1);
+        Style(clear,"Clear slot");
+        Add(clear,26,401,122,38);
+        var cancel=ButtonAt("Cancel",451,401,102,38);
+        var save=ButtonAt("Save changes",563,401,135,38);
         save.BackColor=Blue;
         save.ForeColor=Color.White;
         save.FlatAppearance.MouseOverBackColor=Color.FromArgb(0,78,156);
@@ -83,16 +79,16 @@ internal sealed class ShortcutEditor : Form
         nameBox.TextChanged+=(_,_)=>Edit();
         target.TextChanged+=(_,_)=>Edit();
         action.SelectedIndexChanged+=(_,_)=>{
-            if(loading) return;
+            if(loading || action.SelectedIndex<0) return;
             var choice=Choices[action.SelectedIndex];
-            string oldLabel=Items[selected].Label;
-            bool autoLabel=oldLabel.Length==0 || Choices.Any(c=>c.Label==oldLabel);
-            var value=Items[selected] with { Kind=choice.Kind, Label=autoLabel?choice.Label:oldLabel, Target="" };
-            Items[selected]=value;
+            var previous=Items[selected];
+            bool automatic=previous.Label.Length==0 || Choices.Any(c=>c.Name==previous.Label);
+            Items[selected]=new Shortcut(automatic?choice.Name:previous.Label,choice.Kind);
             SelectSlot(selected);
         };
         browse.Click+=(_,_)=>Browse();
-        reset.Click+=(_,_)=>{ Items[selected]=Shortcut.Defaults()[selected]; SelectSlot(selected); };
+        reset.Click+=(_,_)=>{ Shortcut.Defaults().CopyTo(Items,0); SelectSlot(0); };
+        clear.Click+=(_,_)=>{ Items[selected]=Shortcut.Empty; SelectSlot(selected); };
         save.Click+=(_,_)=>Save();
         SelectSlot(0);
         ResumeLayout(true);
@@ -110,7 +106,7 @@ internal sealed class ShortcutEditor : Form
         button.Text=text;
         button.FlatStyle=FlatStyle.Flat;
         button.FlatAppearance.BorderSize=0;
-        button.BackColor=Color.FromArgb(241,244,248);
+        button.BackColor=Pale;
         button.Cursor=Cursors.Hand;
     }
 
@@ -125,9 +121,15 @@ internal sealed class ShortcutEditor : Form
     {
         for(int i=0;i<slots.Length;i++)
         {
-            slots[i].Text=$"{i+1}     {Items[i].Label}";
-            slots[i].BackColor=i==selected?Pale:Color.FromArgb(245,247,250);
-            slots[i].ForeColor=i==selected?Blue:Ink;
+            var button=slots[i];
+            var item=Items[i];
+            var label=item.IsAssigned()?item.Label:"Empty";
+            button.Text=$"{i+1}\n{label}";
+            button.AccessibleName=$"Slot {i+1}, {label}";
+            button.BackColor=i==selected?Blue:item.IsAssigned()?Ink:Pale;
+            button.ForeColor=i==selected || item.IsAssigned()?Color.White:Muted;
+            button.FlatAppearance.MouseOverBackColor=i==selected?Color.FromArgb(0,78,156):
+                item.IsAssigned()?Color.FromArgb(50,64,84):Color.FromArgb(219,231,248);
         }
     }
 
@@ -144,17 +146,20 @@ internal sealed class ShortcutEditor : Form
         selected=slot;
         var item=Items[slot];
         nameBox.Text=item.Label;
+        nameBox.Enabled=clear.Enabled=item.IsAssigned();
         action.SelectedIndex=Array.FindIndex(Choices,c=>c.Kind==item.Kind);
         target.Text=item.Target;
-        bool web=item.Kind==ShortcutKind.Website;
-        bool path=item.Kind is ShortcutKind.File or ShortcutKind.Folder;
+        bool web=item.Kind==ShortcutKind.Web;
+        bool path=item.Kind is ShortcutKind.App or ShortcutKind.Folder;
         destination.Text=web?"Website address":"Destination";
         target.PlaceholderText=web?"https://example.com":"Browse or enter a full path";
-        target.Width=(web?action.Right:browse.Left-LogicalToDeviceUnits(12))-target.Left;
+        target.Width=(web?nameBox.Right:browse.Left-LogicalToDeviceUnits(12))-target.Left;
         destination.Visible=target.Visible=web||path;
         browse.Visible=path;
         hint.Top=web||path ? target.Bottom+LogicalToDeviceUnits(10) : destination.Top;
-        hint.Text=Choices[action.SelectedIndex].Hint;
+        hint.Text=action.SelectedIndex<0
+            ? "Choose an action above to set up this slot. You can save with any number of slots empty."
+            : Choices[action.SelectedIndex].Hint;
         RefreshSlots();
         loading=false;
     }
@@ -165,15 +170,17 @@ internal sealed class ShortcutEditor : Form
         {
             using var picker=new FolderBrowserDialog{Description="Choose a folder",UseDescriptionForTitle=true};
             if(Directory.Exists(target.Text)) picker.SelectedPath=target.Text;
-            if(picker.ShowDialog(this)==DialogResult.OK) target.Text=picker.SelectedPath;
+            if(picker.ShowDialog(this)!=DialogResult.OK) return;
+            target.Text=picker.SelectedPath;
         }
         else
         {
-            using var picker=new OpenFileDialog{Title="Choose an app, shortcut or file",DereferenceLinks=false,
-                Filter="All files (*.*)|*.*|Apps and shortcuts (*.exe, *.lnk)|*.exe;*.lnk",RestoreDirectory=true};
-            if(picker.ShowDialog(this)==DialogResult.OK) target.Text=picker.FileName;
+            using var picker=new OpenFileDialog{Title="Choose an app or Windows shortcut",DereferenceLinks=false,
+                Filter="Apps and shortcuts (*.exe, *.lnk)|*.exe;*.lnk",RestoreDirectory=true};
+            if(picker.ShowDialog(this)!=DialogResult.OK) return;
+            target.Text=picker.FileName;
         }
-        if(nameBox.Text is "File" or "Folder" && target.Text.Length>0)
+        if(nameBox.Text is "App" or "Folder")
         {
             var label=Items[selected].Kind==ShortcutKind.Folder
                 ? Path.GetFileName(Path.TrimEndingDirectorySeparator(target.Text))
@@ -188,7 +195,7 @@ internal sealed class ShortcutEditor : Form
         {
             if(Items[i].Error(Items[i]!=original[i]) is not string error) continue;
             SelectSlot(i);
-            MessageBox.Show(this,error,"Check button "+(i+1),MessageBoxButtons.OK,MessageBoxIcon.Warning);
+            MessageBox.Show(this,error,"Check slot "+(i+1),MessageBoxButtons.OK,MessageBoxIcon.Warning);
             return;
         }
         try { store.Save(Items); DialogResult=DialogResult.OK; }

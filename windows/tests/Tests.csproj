@@ -6,6 +6,7 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Remove="ui/**/*.cs"/>
     <Compile Include="../Gestures.cs"/>
     <Compile Include="../RawPad.cs"/>
     <Compile Include="../Shortcuts.cs"/>

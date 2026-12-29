@@ -2,45 +2,42 @@
 
 Hold either Alt key and slide one finger across your touchpad to launch apps and control media.
 
-![AltGlide strip with Documents selected](https://raw.githubusercontent.com/vedantreddy45/AltGlide/main/windows/Assets/shortcuts.png)
+![Default Windows strip with three blank slots, Play/Pause and Mute](https://raw.githubusercontent.com/vedantreddy45/AltGlide/main/windows/Assets/shortcuts.png)
 
 ## Download and run
 
-For Windows 10 version 2004 or later and Windows 11 on x64, with a Windows Precision Touchpad. This unsigned portable build includes the .NET runtime. **No separate .NET installation is required.**
+Requires x64 Windows 10 version 2004 or later or Windows 11 with a Precision Touchpad. The unsigned ZIP includes the app runtime. No separate .NET installation is required.
 
-**Updating?** Right-click the blue A in the system tray and choose **Exit** before replacing the old executable. An explicitly selected Book folder carries over to the third button. New users get Documents.
+1. If an older copy is running, right-click the blue A in the system tray and choose **Exit**.
+2. [Download AltGlide-Windows-x64.zip](https://github.com/vedantreddy45/AltGlide/releases/latest/download/AltGlide-Windows-x64.zip) and select **Extract All**. The green Code menu downloads source only.
+3. Open **Dashboard.exe** in the extracted folder. Keep **AltGlide.exe** beside it. Opening the dashboard starts AltGlide if needed.
+4. Choose your shortcuts and select **Save changes**. AltGlide stays in the system tray when you close the dashboard.
 
-1. [Download AltGlide-Windows-x64.zip](https://github.com/vedantreddy45/AltGlide/releases/latest/download/AltGlide-Windows-x64.zip) from [Releases](https://github.com/vedantreddy45/AltGlide/releases). The green Code menu downloads source files only.
-2. Right-click the ZIP, select **Extract All**, then open the extracted folder.
-3. Double-click **AltGlide.exe**. Find the blue A in the system tray, including under hidden icons.
-4. Double-click the tray icon to preview the strip. Right-click to customize shortcuts, pause gestures or exit.
+Opening **AltGlide.exe** also shows the dashboard on first use. After saving, use **AltGlide.exe** to start directly in the tray. To start at login, press **Win+R**, enter `shell:startup` and put a shortcut to **AltGlide.exe** there.
 
-To start at login, press **Win+R**, enter `shell:startup` and put a shortcut to the extracted executable in that folder.
+## Customize your strip
 
-## Customize shortcuts
+Slots 1–3 start blank. Slot 4 is **Play/Pause** and slot 5 is **Mute**. Empty slots never open anything. You can change any slot or leave it empty.
 
-Right-click the blue A and select **Customize shortcuts**. Select one of the five buttons, choose its action and enter a short name. Choose **Save changes** to apply all edits and preview your strip. **Reset this button** restores one default. **Cancel** discards unsaved edits.
+![AltGlide Dashboard showing five slots](https://raw.githubusercontent.com/vedantreddy45/AltGlide/main/windows/Assets/dashboard.png)
 
-| To open | Choose | Then |
-| --- | --- | --- |
-| A notes app, PDF or other document | App or file | Browse to a trusted executable, Windows shortcut (.lnk) or file. |
-| An AI assistant or other site | Website | Paste a full address such as `https://claude.ai/` and name the button Claude. |
-| A project or reading folder | Folder | Browse to the folder. |
-| A built-in action | Notepad, Documents folder, a media control or one of the app presets | Edit the label if desired. |
+Open **Dashboard.exe** again or right-click the blue A and select **Dashboard • Customize shortcuts**. Select a slot, pick one of five actions, then edit the button name.
 
-AltGlide stores preferences for your Windows account in `%LOCALAPPDATA%\AltGlide\shortcuts.json`. It reads the old `book.txt` only if there are no saved shortcuts. It no longer scans drives for a PDF folder. The V gesture still toggles mute even if you change the fifth button.
+| Action | What to choose |
+| --- | --- |
+| Folder | Browse to a folder to open in File Explorer. |
+| App | Browse to a trusted Windows executable (.exe) or shortcut (.lnk). |
+| Web | Enter a full website address starting with https:// or http://. |
+| Mute | Toggle system audio. |
+| Play/Pause | Play or pause the current media session. |
+
+**Clear slot** empties one button. **Reset strip** restores the original three blanks and two media controls. **Save changes** applies your edits and previews the strip. **Cancel** keeps your previous settings.
+
+Preferences are stored in `%LOCALAPPDATA%\AltGlide\shortcuts.json` for your Windows account. When upgrading from v0.2, saved folder, app, web and media assignments carry over. Old built-in app presets and direct document actions become blank. The dashboard ignores legacy `book.txt` files. The old settings file stays unchanged until you save.
 
 ## Controls
 
-Hold either **Alt** key before touching the pad with one finger. Slide along the top 16% to highlight a button. Lift your finger while holding Alt to run it. Release Alt first to cancel a pending selection.
-
-| Default button | Action |
-| --- | --- |
-| Notes | Open Obsidian if registered, otherwise Notepad |
-| ChatGPT | Open the registered ChatGPT app or chatgpt.com |
-| Documents | Open your Windows Documents folder |
-| Play/Pause | Send the Windows play/pause key |
-| Mute | Toggle system mute |
+Hold either **Alt** key before touching the pad with one finger. Slide along the top 16% of the pad and lift your finger while holding Alt to run a shortcut. Release Alt first to cancel. Double-click the blue A in the system tray to preview the strip.
 
 | While holding Alt | Action |
 | --- | --- |
@@ -64,14 +61,15 @@ Hold Alt and touch the top center of the pad. Release Alt before lifting to canc
 
 ## Build from source
 
-Only developers building from source need the .NET 10 SDK. From the `windows` directory, run these commands in PowerShell to test and publish a self-contained x64 executable in `dist`.
+Only developers building from source need the .NET 10 SDK. From the `windows` directory, run these commands in PowerShell to test and build `dist\AltGlide-Windows-x64.zip` with both executables. The script uses the .NET Framework compiler included with Windows for the small dashboard launcher.
 
 ```powershell
 dotnet run --project tests/Tests.csproj
-dotnet publish AltGlide.csproj -c Release -o dist
+dotnet run --project tests/ui/UI.csproj
+.\Publish-Windows.ps1
 ```
 
-The tests cover gesture recognition, packet length validation, shortcut storage, old Book settings and invalid destinations. On Windows they also register for Precision Touchpad input using a message-only window. Hardware gestures, overlay positioning and app integrations require testing on Windows.
+The tests cover gesture recognition, packet length validation, shortcut storage, migration, dashboard editing and invalid destinations. On Windows they also register for Precision Touchpad input using a message-only window. Hardware gestures, overlay positioning and app integrations require testing on Windows.
 
 ## Optional Microsoft Store package
 

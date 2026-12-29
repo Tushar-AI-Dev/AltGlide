@@ -28,12 +28,12 @@ internal static class StripArt
         g.DrawPath(line,shape);
     }
 
-    static string Glyph(ShortcutKind kind)=>kind switch
+    internal static string Glyph(ShortcutKind kind)=>kind switch
     {
-        ShortcutKind.Notes or ShortcutKind.Notepad=>"\uE70B",
-        ShortcutKind.ChatGPT=>"\uE8BD",
-        ShortcutKind.Folder or ShortcutKind.Documents=>"\uE8B7",
-        ShortcutKind.Website=>"\uE774",
+        ShortcutKind.Empty=>"",
+        ShortcutKind.App=>"\uE71D",
+        ShortcutKind.Folder=>"\uE8B7",
+        ShortcutKind.Web=>"\uE774",
         ShortcutKind.Mute=>"\uE74F",
         ShortcutKind.PlayPause=>"\uE768\uE769",
         _=>"\uE7C3"
@@ -56,6 +56,11 @@ internal static class StripArt
             {
                 int x=75+i*252;
                 var bounds=new Rectangle(x,95,242,130);
+                if(!items[i].IsAssigned())
+                {
+                    Panel(g,bounds,30,0x262a35,0x222631,0x3c414e);
+                    continue;
+                }
                 if(index==i) Panel(g,bounds,30,0x23a6ff,0x0879ee,0x64dcff);
                 else Panel(g,bounds,30,0x3d414d,0x30333f,0x303340);
                 g.DrawString(Glyph(items[i].Kind),icon,Brushes.White,new Rectangle(x,112,242,51),format);
@@ -65,6 +70,7 @@ internal static class StripArt
         else
         {
             var active=items[index-5];
+            if(!active.IsAssigned()) return art;
             int width=124+(int)Math.Ceiling(g.MeasureString(active.Label,text).Width);
             int x=(1400-width)/2;
             Panel(g,new Rectangle(x,109,width,102),50,0x2c303d,0x1d202b,0xaab0bc);

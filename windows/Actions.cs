@@ -1,7 +1,6 @@
 using System.Diagnostics;
 using System.Management;
 using System.Runtime.InteropServices;
-using Microsoft.Win32;
 using Windows.Media.Control;
 
 namespace AltGlide;
@@ -11,32 +10,17 @@ static class Actions
     static void Activate(Shortcut shortcut)
     {
         if(shortcut.Error(true) is string error) throw new InvalidOperationException(error);
-        string notepad=Path.Combine(Environment.SystemDirectory,"notepad.exe");
         switch(shortcut.Kind)
         {
-            case ShortcutKind.Notes: Launch("obsidian","obsidian://open",notepad); break;
-            case ShortcutKind.Notepad: Open(notepad); break;
-            case ShortcutKind.ChatGPT: Launch("chatgpt","chatgpt://","https://chatgpt.com/"); break;
-            case ShortcutKind.Documents:
-                string documents=Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
-                if(string.IsNullOrEmpty(documents)) throw new DirectoryNotFoundException("Documents folder unavailable.");
-                Open(documents); break;
-            case ShortcutKind.File:
+            case ShortcutKind.Empty: return;
+            case ShortcutKind.App:
             case ShortcutKind.Folder:
-            case ShortcutKind.Website: Open(shortcut.Target); break;
+            case ShortcutKind.Web: Open(shortcut.Target); break;
             case ShortcutKind.PlayPause: Key(0xb3); break;
             case ShortcutKind.Mute: Key(0xad); break;
         }
     }
     static void Open(string path) => Process.Start(new ProcessStartInfo(path){UseShellExecute=true});
-    static void Launch(string protocol,string uri,string fallback)
-    {
-        using var key=Registry.ClassesRoot.OpenSubKey(protocol);
-        if(key?.GetValue("URL Protocol")!=null) {
-            try { Open(uri); return; } catch(System.ComponentModel.Win32Exception) {}
-        }
-        Open(fallback);
-    }
     [DllImport("user32")] static extern void keybd_event(byte key,byte scan,uint flags,nuint extra);
     static void Key(byte key) { keybd_event(key,0,1,0); keybd_event(key,0,3,0); }
     static void Brightness(int steps)

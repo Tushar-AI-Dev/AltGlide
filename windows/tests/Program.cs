@@ -44,15 +44,22 @@ try
 {
     var store=new ShortcutStore(config.FullName);
     var defaults=store.Load();
-    Check(defaults.Length==5 && defaults[2].Kind==ShortcutKind.Documents,"portable folder default");
+    Check(store.NeedsSetup,"open dashboard on first run");
+    Check(defaults.Length==5 && defaults.Take(3).All(s=>s==Shortcut.Empty && !s.IsAssigned()),"three empty slots");
+    Check(defaults[3].Kind==ShortcutKind.PlayPause && defaults[4].Kind==ShortcutKind.Mute,"media only");
+    Check(defaults.All(s=>s.Error(true)==null),"valid defaults");
+    Check((Shortcut.Empty with {Target="unexpected"}).Error(false)!=null,"empty has no hidden target");
     string old=Path.Combine(config.FullName,"book.txt");
     File.WriteAllText(old,config.FullName);
     var items=store.Load();
-    Check(items[2]==new Shortcut("Book",ShortcutKind.Folder,config.FullName),"legacy Book folder");
-    items[0]=new("Read me",ShortcutKind.File,old);
-    items[1]=new("My AI",ShortcutKind.Website,"https://example.org/chat?q=hello%20world");
+    Check(items.SequenceEqual(defaults),"ignore old machine-specific settings");
+    string app=Path.Combine(config.FullName,"test.exe");
+    File.WriteAllText(app,"");
+    items[0]=new("My app",ShortcutKind.App,app);
+    items[1]=new("My link",ShortcutKind.Web,"https://example.org/chat?q=hello%20world");
+    items[2]=new("My folder",ShortcutKind.Folder,config.FullName);
     items[3]=new("Music",ShortcutKind.PlayPause);
-    items[4]=new("Edit",ShortcutKind.Notepad);
+    items[4]=Shortcut.Empty;
     Check(items.All(s=>s.Error(true)==null),"valid targets");
     store.Save(items);
     Check(new ShortcutStore(config.FullName).Load().SequenceEqual(items),"restore edited shortcuts");
@@ -61,12 +68,28 @@ try
     Check((items[1] with { Label=new string('x',Shortcut.MaxLabel+1) }).Error(false)!=null,"long name");
     foreach(string bad in new[]{"example.org","file:///C:/app.exe","javascript:alert(1)","https://","https://a:b@example.org/"})
         Check((items[1] with { Target=bad }).Error(false)!=null,"invalid website "+bad);
-    Check((items[0] with {Target="readme.txt"}).Error(false)!=null,"relative file");
+    Check((items[0] with {Target="test.exe"}).Error(false)!=null,"relative app");
+    Check((items[0] with {Target=old}).Error(true)!=null,"document is not an app");
     Check((items[0] with {Target=config.FullName}).Error(true)!=null,"folder as file");
     Check((items[2] with {Target=old}).Error(true)!=null,"file as folder");
     Check((items[2] with {Target=Path.Combine(config.FullName,"missing")}).Error(true)!=null,"missing folder");
     Check((items[2] with {Kind=(ShortcutKind)1000}).Error(false)!=null,"unknown action");
     var json=Path.Combine(config.FullName,"shortcuts.json");
+    string legacy=System.Text.Json.JsonSerializer.Serialize(new[]{
+        new{Label="Notes",Kind="Notes",Target=""},
+        new{Label="ChatGPT",Kind="ChatGPT",Target=""},
+        new{Label="Documents",Kind="Documents",Target=""},
+        new{Label="Play/Pause",Kind="PlayPause",Target=""},
+        new{Label="Mute",Kind="Mute",Target=""}
+    });
+    File.WriteAllText(json,legacy);
+    Check(store.Load().SequenceEqual(defaults) && store.NeedsSetup && store.Warning==null,"retire old presets");
+    Check(File.ReadAllText(json)==legacy,"migration waits for save");
+    store.Save(items);
+    File.WriteAllText(json,File.ReadAllText(json).Replace("\"App\"","\"File\"").Replace("\"Web\"","\"Website\""));
+    Check(store.Load().SequenceEqual(items) && !store.NeedsSetup,"keep user-selected destinations");
+    store.Save(defaults);
+    Check(store.Load().SequenceEqual(defaults) && !store.NeedsSetup,"empty slots persist without reopening setup");
     foreach(string broken in new[]{"{","null","[]","[null,null,null,null,null]"})
     {
         File.WriteAllText(json,broken);

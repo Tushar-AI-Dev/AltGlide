@@ -18,24 +18,40 @@ sealed class Program : Form
     Stroke? stroke;
     long lastInput,hideAt,nextNotice;
     bool detected;
+    const string DashboardEvent=@"Local\AltGlide.OpenDashboard";
 
     [STAThread]
-    static void Main()
+    static void Main(string[] args)
     {
         using var mutex=new Mutex(true,@"Local\AltGlide",out bool first);
-        if(!first) { MessageBox.Show("AltGlide is already running in the system tray.","AltGlide"); return; }
+        if(!first)
+        {
+            // Opening either executable again should focus the current dashboard.
+            for(int i=0;i<20;i++)
+            {
+                if(EventWaitHandle.TryOpenExisting(DashboardEvent,out var signal))
+                {
+                    using(signal) signal.Set();
+                    return;
+                }
+                Thread.Sleep(50);
+            }
+            MessageBox.Show("Exit the older AltGlide from its tray menu, then open Dashboard.exe again.","AltGlide");
+            return;
+        }
+        using var openDashboard=new EventWaitHandle(false,EventResetMode.AutoReset,DashboardEvent);
         ApplicationConfiguration.Initialize();
-        using var host=new Program();
+        using var host=new Program(openDashboard,args.Contains("--dashboard"));
         Application.Run();
     }
-    Program()
+    Program(EventWaitHandle openDashboard,bool showDashboard)
     {
         shortcuts=store.Load();
         overlay=new Overlay(shortcuts);
         var menu=new ContextMenuStrip();
         menu.Items.Add(status);
         menu.Items.Add("Preview strip",null,(_,_)=>Preview());
-        menu.Items.Add("Customize shortcuts…",null,(_,_)=>Customize());
+        menu.Items.Add("Dashboard • Customize shortcuts…",null,(_,_)=>Customize());
         pause.CheckedChanged+=(_,_)=>{ Cancel(); tray.Text=pause.Checked?"AltGlide (paused)":"AltGlide"; };
         menu.Items.Add(pause);
         menu.Items.Add(new ToolStripSeparator());
@@ -44,6 +60,7 @@ sealed class Program : Form
         tray.DoubleClick+=(_,_)=>Preview();
         tray.Visible=true;
         timer.Tick+=(_,_)=>{
+            if(openDashboard.WaitOne(0)) Customize();
             long now=Environment.TickCount64;
             if(!detected && Alt && status.Text=="Waiting for Alt + touch") status.Text="Alt detected, waiting for touchpad";
             if(stroke!=null && (!Alt || now-lastInput>1800)) Cancel();
@@ -51,7 +68,9 @@ sealed class Program : Form
         };
         timer.Start();
         if(!pad.Register(Handle)) { status.Text=pad.Status; Notice(status.Text); }
-        else Notice(store.Warning ?? "Hold Alt and slide along the top of your touchpad. Right-click the tray icon to customize.");
+        else if(store.Warning!=null) Notice(store.Warning);
+        else if(!showDashboard && !store.NeedsSetup) Notice("Hold Alt and slide along the top of your touchpad. Right-click the tray icon to customize.");
+        if(showDashboard || store.NeedsSetup) BeginInvoke(Customize);
     }
     void Customize()
     {
@@ -68,7 +87,12 @@ sealed class Program : Form
         }
         finally { editor=null; }
     }
-    void Preview() { Cancel(); overlay.Display(2); hideAt=Environment.TickCount64+2500; }
+    void Preview()
+    {
+        Cancel();
+        overlay.Display(Math.Max(0,Array.FindIndex(shortcuts,item=>item.IsAssigned())));
+        hideAt=Environment.TickCount64+2500;
+    }
     void Notice(string message)
     {
         if(Environment.TickCount64<nextNotice) return;
@@ -90,6 +114,7 @@ sealed class Program : Form
             int button=stroke.Slot;
             string action=stroke.Finish();
             stroke=null;
+            if(button>=0 && !shortcuts[button].IsAssigned()) { Cancel(); return; }
             if(button>=0) { overlay.Display(button+5); hideAt=Environment.TickCount64+520; }
             else Cancel();
             if(action!="") BeginInvoke(()=>Execute(action));
