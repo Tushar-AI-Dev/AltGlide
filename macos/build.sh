@@ -27,6 +27,13 @@ swiftc -O -target "$(uname -m)-apple-macosx13.0" \
     -o "$work/tests"
 "$work/tests"
 
+if [[ ${CI:-} == true ]]; then
+    swiftc -framework AppKit -framework QuartzCore \
+        Sources/AltGlide/{Shortcuts,Overlay,ShortcutEditor}.swift Tests/Dashboard/main.swift \
+        -o "$work/dashboard-tests"
+    "$work/dashboard-tests"
+fi
+
 mkdir "$work/image"
 cp -R "$app" "$work/image/"
 cp ../LICENSE README.md "$work/image/"

@@ -2,44 +2,37 @@
 
 Hold either **Option (⌥)** key and slide one finger across your trackpad to launch apps and control media.
 
-## Build and run
+## Download and set up
 
-Requires macOS 13 (Ventura) or later and the Apple Command Line Tools (`swiftc`). No Xcode project or third-party dependencies are required.
+1. Download [AltGlide-macOS.dmg](https://github.com/vedantreddy45/AltGlide/releases/latest/download/AltGlide-macOS.dmg) for macOS 13 or later on Apple silicon or Intel.
+2. Quit any older copy. Open the disk image, drag **AltGlide** to **Applications**, then launch it from there.
+3. The dashboard opens on first use. Reopen **AltGlide.app** or use **A → Dashboard** in the menu bar at any time.
 
-```sh
-cd macos
-./build.sh
-open dist/AltGlide.app
-```
+The build is ad-hoc signed and has not been notarized by Apple. If macOS blocks the download, you can build from the source below. No developer tools are needed to use the packaged app.
 
-Look for the **A** icon in the macOS menu bar. Click it to preview the strip, customize shortcuts, pause gestures, check trackpad detection, or quit.
+## Customize your strip
 
-To start at login, add `AltGlide.app` (after moving it to `/Applications`) under **System Settings → General → Login Items**.
+The first three slots start empty. Slot 4 is **Play/Pause** and slot 5 is **Mute**. An empty slot never launches anything.
 
-## Customize shortcuts
+Choose a slot, select one of the five actions and edit the label (up to 18 characters).
 
-Click the menu bar icon and select **Customize shortcuts…**. Choose any of the five buttons in left-to-right order, pick an action, and enter a short label (up to 18 characters). Changes apply immediately when you click **Save changes**.
+| Action | Destination |
+| --- | --- |
+| Folder | Choose a folder to open in Finder. |
+| App | Browse to an application bundle ending in `.app`. |
+| Web | Enter a full `https://` or `http://` address. |
+| Mute | Toggle system audio. |
+| Play/Pause | Play or pause media. |
 
-| To open | Choose | Then |
-| --- | --- | --- |
-| An app (`.app`) or file | App or file | Browse to an application, file, or document. |
-| A folder | Folder | Browse to a folder to open in Finder. |
-| A website | Website | Paste a full `https://` or `http://` address. |
-| A built-in action | Obsidian/Notes, TextEdit, ChatGPT, Documents, Play/Pause, or Mute | Edit the label if desired. |
+**Clear slot** removes one assignment. **Reset strip** restores the three blanks and two media controls. **Save Changes** applies the layout and previews the strip. **Cancel** leaves your previous settings in place.
 
-Preferences are stored in `~/Library/Application Support/AltGlide/shortcuts.json`. Unreadable config files are preserved untouched while AltGlide safely falls back to defaults until you save again.
+Settings are stored in `~/Library/Application Support/AltGlide/shortcuts.json`. On upgrade, supported app, web, folder and media assignments carry over. Retired presets and direct document actions become empty. The original file stays untouched until you save.
+
+To start at login, add AltGlide under **System Settings → General → Login Items**.
 
 ## Controls
 
-Hold either **Option (⌥)** key before touching the trackpad with one finger. Slide along the top 16% to highlight a button. Lift your finger while holding Option to run it. Release Option first to cancel.
-
-| Default button | Action |
-| --- | --- |
-| Notes | Open Obsidian if installed, otherwise Apple Notes |
-| ChatGPT | Open the ChatGPT app if installed, otherwise `chatgpt.com` |
-| Documents | Open `~/Documents` in Finder |
-| Play/Pause | Send the macOS play/pause media key |
-| Mute | Toggle system output mute |
+Hold either **Option (⌥)** key before touching the trackpad. Slide along the top 16% with one finger. Lift while holding Option to run the highlighted shortcut, or release Option first to cancel.
 
 | While holding Option | Action |
 | --- | --- |
@@ -55,8 +48,15 @@ Hold either **Option (⌥)** key before touching the trackpad with one finger. S
 - Trackpad coordinates are read via macOS `MultitouchSupport.framework` loaded dynamically at runtime; the cursor remains responsive during gestures.
 - Option key detection uses `CGEventSource.flagsState(.combinedSessionState)` without blocking or altering normal Option shortcuts.
 - Seeking in Music or Spotify prompts once for macOS Automation permission.
-- The local build is ad-hoc signed. If you copy `AltGlide.app` from another machine, clear quarantine or rebuild locally with `./build.sh`.
 
-## Tests
+## Build from source
 
-`./build.sh` compiles the app bundle and runs the Swift test suite covering gesture recognition (all 5 buttons, slide/hysteresis/cancel, brightness/volume/seek edge sliders, circle/V/caret shapes), normalized coordinate validation, framework availability, shortcut validation (including `.app` bundles), and corrupt-config recovery.
+Install the Apple Command Line Tools, then run these commands from the repository root.
+
+```sh
+cd macos
+./build.sh
+open dist/AltGlide.app
+```
+
+The script builds a universal executable, checks both architectures, runs gesture and configuration tests and creates the disk image in `dist`. The GitHub workflow also exercises the AppKit dashboard and verifies the DMG.

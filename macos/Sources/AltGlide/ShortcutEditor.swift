@@ -79,6 +79,10 @@ private final class SlotRowButton: NSControl {
         }
     }
 
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        super.hitTest(point) == nil ? nil : self
+    }
+
     override func mouseDown(with event: NSEvent) {
         sendAction(action, to: target)
     }
