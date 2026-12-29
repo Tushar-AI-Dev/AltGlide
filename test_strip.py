@@ -61,6 +61,11 @@ class Strip(unittest.TestCase):
             launch.assert_called_with(cmd + [dest], start_new_session=True)
             self.ui.send.assert_called_with('chip', choice=dict(icon=kind, label='Example'))
 
+    @patch('client.subprocess.Popen')
+    def test_preinstall_settings_keep_gestures(self, launch):
+        client.act(None, 'caret', {'buttons': list(client.BUTTONS)})
+        launch.assert_called_once_with(['konsole'], start_new_session=True)
+
     @patch('client.act')
     def test_media(self, act):
         self.controls.handle('on-strip')

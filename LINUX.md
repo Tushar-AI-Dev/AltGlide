@@ -2,19 +2,23 @@
 
 Hold **Left Alt** or **Right Alt**, touch the top edge of the built-in touchpad, and slide horizontally. The highlighted button follows your finger. Lift your finger while holding Alt to run the action. To cancel, release both Alt keys before lifting. The overlay floats above the bottom panel without taking keyboard focus or intercepting clicks.
 
-![The five buttons with Book selected](strip-preview.png)
+## Dashboard
 
-| Button | Action |
+[Download the KDE archive](https://github.com/vedantreddy45/AltGlide/releases/latest/download/AltGlide-Linux-KDE.tar.gz) and extract it. Run `bash install.sh` inside the extracted folder as your desktop user. The installer opens the dashboard at the end of a graphical installation. Open **AltGlide Dashboard** in the KDE application menu to edit it later.
+
+To set up shortcuts before installing, run `/usr/bin/python3 -I dashboard.py` from the extracted directory. The dashboard needs Python 3 and PyQt6 Widgets. It can run without the input service. Touchpad gestures require the service and hardware described below.
+
+The first three slots start empty. The last two are **Play/Pause** and **Mute**. Select any slot and choose one of five actions.
+
+| Action | Destination |
 | --- | --- |
-| Notes | Open the Obsidian desktop launcher, or Kate if the launcher is absent |
-| ChatGPT | Open the installed ChatGPT desktop app |
-| Book | Open the PDF folder `/mnt/shared/AIML/AIML/pdf` in the file manager |
-| Play/Pause | Toggle playback in a media player that supports MPRIS |
-| Mute | Toggle KDE’s output mute |
+| Folder | Browse to a folder to open in the file manager. |
+| App | Select a trusted `.desktop` launcher or an executable. |
+| Web | Enter an `https://` or `http://` address for your browser. |
+| Mute | Toggle KDE output mute. |
+| Play/Pause | Control a media player that supports MPRIS. |
 
-A short confirmation appears after a button is selected.
-
-![Book confirmation](chip-preview.png)
+**Clear slot** removes a single assignment. **Reset strip** restores the default layout. **Save changes** applies your choices on the next Alt hold. **Cancel** discards edits. An empty slot shows no highlight or confirmation and launches nothing.
 
 ## Other gestures
 
@@ -33,25 +37,15 @@ Hold either Alt key, draw a circle in the center, and lift your finger. The came
 
 ## Settings
 
-Edit [the example](actions.json) only for a fresh installation. Your active settings are in `~/.config/zincwolf/actions.json`. The client reads them on every Alt hold. The optional `buttons` array has five entries, in left-to-right order. For example, these settings replace Notes with a file manager shortcut.
+The dashboard saves to `~/.config/zincwolf/actions.json` and preserves other gesture bindings. Old personal presets become blank slots. Existing command arrays still run until you change their assignment. An invalid JSON file is left untouched. Back it up and repair the JSON before saving.
 
-```json
-{
-  "buttons": [["dolphin"], "ChatGPT", "Book", "PlayPause", "Mute"],
-  "bookDirectory": "/mnt/shared/AIML/AIML/pdf",
-  "circle": "Camera",
-  "v": "Mute",
-  "caret": ["konsole"]
-}
-```
-
-Set `bookDirectory` to change the folder Book opens. Use Notes, ChatGPT, Book, Camera, PlayPause, Mute, Previous, Next, or a command and its arguments in an array. Only configure trusted commands. If you see four buttons when pressing Alt alone, the old reader is still running. It uses the original tap0 through tap3 settings until you update the reader.
+If you see four buttons when pressing Alt alone, update the installed reader with `bash install.sh`. The older reader uses its original tap bindings.
 
 ## Install and maintain
 
 AltGlide keeps the original `zincwolf` service IDs, socket and settings paths so existing installations keep their bindings.
 
-Run `./install.sh` as your desktop user in this directory. The installer uses sudo for the system socket and restricted sensor service. The KDE client starts at graphical login. The device paths match this laptop’s ELAN touchpad and AT keyboard. The overlay uses PyQt6, Qt Quick, Qt Multimedia, Qt SVG and the KDE LayerShell QML module on Wayland. Run `/usr/bin/python3 -I overlay.py --preview` to preview the UI without triggering any action.
+Run `./install.sh` as your desktop user in this directory. The installer uses sudo for the system socket and restricted sensor service. The KDE client starts at graphical login. The Linux reader still targets specific ELAN touchpad and AT keyboard paths. Check the PAD and KEYBOARD values in `sensor.py` against `/dev/input/by-path/` before installing. The actions require `gio` and Python D-Bus bindings. The overlay uses PyQt6, Qt Quick, Qt Multimedia, Qt SVG and the KDE LayerShell QML module on Wayland. Run `/usr/bin/python3 -I overlay.py --preview` to preview the UI without triggering any action.
 
 The restricted reader uses a kernel filter for the Alt keys and processes touch reports while active. If the kernel cannot filter key events, it polls Alt state every 5 ms. It sends gesture names, button indices, and session checks over a local socket. The KDE client handles actions and display separately from session checks.
 

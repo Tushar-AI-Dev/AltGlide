@@ -2,17 +2,21 @@
 
 Hold either **Alt** key and slide across the top edge of your touchpad. Lift your finger to open the highlighted shortcut. Release Alt first to cancel.
 
+All three platforms start with three empty slots, **Play/Pause** and **Mute**. Select a slot in the dashboard and choose **Folder**, **App**, **Web**, **Mute** or **Play/Pause**. **Clear slot** empties one button. **Reset strip** restores the defaults. Save to apply your changes.
+
 ![Default Windows strip with three blank slots, Play/Pause and Mute](windows/Assets/shortcuts.png)
 
 ## Download and install
 
 ### Linux · KDE Plasma
 
-[Download the project ZIP](https://github.com/vedantreddy45/AltGlide/archive/refs/heads/main.zip), extract it and open a terminal in the extracted folder containing `install.sh`. Run the following as your desktop user, including when updating an existing installation.
+[Download AltGlide-Linux-KDE.tar.gz](https://github.com/vedantreddy45/AltGlide/releases/latest/download/AltGlide-Linux-KDE.tar.gz), extract it and open a terminal in the extracted folder containing `install.sh`. Run the following as your desktop user, including when updating an existing installation.
 
 ```sh
 bash install.sh
 ```
+
+After installation, the dashboard opens automatically in your desktop session. Reopen **AltGlide Dashboard** from the application menu, or run `/usr/bin/python3 -I dashboard.py` in the extracted folder to configure shortcuts before installing.
 
 The installer checks the device paths and runs tests before asking for sudo. This build targets the configured ELAN touchpad and AT keyboard on KDE with systemd. See the [Linux guide](LINUX.md) for dependencies, device paths, settings and removal.
 
@@ -30,15 +34,9 @@ Requires x64 Windows 10 version 2004 or later or Windows 11 with a Precision Tou
 
 ### macOS · Apple Silicon & Intel
 
-Requires macOS 13 (Ventura) or later with a built-in MacBook trackpad or Magic Trackpad.
+[Download AltGlide-macOS.dmg](https://github.com/vedantreddy45/AltGlide/releases/latest/download/AltGlide-macOS.dmg) for macOS 13 or later. Drag **AltGlide** to **Applications** and open it. The dashboard appears on first launch. Reopen it from the **A** menu or by opening the app again.
 
-```sh
-cd macos
-./build.sh
-open dist/AltGlide.app
-```
-
-Hold either **Option (⌥)** key and slide across the top edge of your trackpad. Click the **A** icon in the menu bar to preview the strip, customize all five shortcuts, pause gestures, or quit. See the [macOS guide](macos/README.md) for details, permissions, and tests.
+Hold **Option (⌥)** and slide along the top of your trackpad. The app is ad-hoc signed and not notarized. See the [macOS guide](macos/README.md) for source builds and permissions.
 
 ## Gestures
 

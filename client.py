@@ -78,7 +78,9 @@ def brightness(bus):
 
 
 def act(bus, event, config, count=1):
-    action = config.get(event, event)
+    # The dashboard can create a buttons-only file before installation.
+    defaults = {'circle': 'Camera', 'v': 'Mute', 'caret': ['konsole']}
+    action = config.get(event, defaults.get(event, event))
     if isinstance(action, dict):
         error = validate(action)
         if error:
