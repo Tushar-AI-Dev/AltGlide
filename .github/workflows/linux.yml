@@ -1,0 +1,30 @@
+name: Linux dashboard and gestures
+on:
+  push:
+    paths:
+      - "*.py"
+      - "*.qml"
+      - "install.sh"
+      - "actions.json"
+      - ".github/workflows/linux.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-dbus python3-pyqt6
+      - name: Test gestures, configuration and dashboard
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          bash -n install.sh
+          /usr/bin/python3 -I -c 'from PyQt6.QtWidgets import QApplication'
+          /usr/bin/python3 -m unittest -v

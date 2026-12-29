@@ -11,14 +11,20 @@ from pathlib import Path
 
 import dbus
 
-CONFIG = Path.home()/'.config/zincwolf/actions.json'
+# The service uses Python -I. Only add the installed client directory.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from shortcuts import CONFIG, DEFAULTS, buttons_for, read_config, validate
+
 KMIX = {'volume+': 'increase_volume', 'volume-': 'decrease_volume', 'Mute': 'mute'}
-BUTTONS = ['Notes', 'ChatGPT', 'Book', 'PlayPause', 'Mute']
+BUTTONS = list(DEFAULTS)
 LABELS = {'PlayPause': 'Play/Pause'}
-BOOK_DIR = Path('/mnt/shared/AIML/AIML/pdf')
 
 
 def describe(action):
+    if action is None:
+        return dict(label="", icon="")
+    if isinstance(action, dict):
+        return dict(label=action["label"], icon=action["kind"])
     if isinstance(action, list) and action:
         return dict(label=Path(action[0]).name[:26], icon='Command')
     return dict(label=LABELS.get(action, action), icon=action)
@@ -73,23 +79,27 @@ def brightness(bus):
 
 def act(bus, event, config, count=1):
     action = config.get(event, event)
+    if isinstance(action, dict):
+        error = validate(action)
+        if error:
+            raise ValueError(error)
+        kind = action['kind']
+        if kind in ('App', 'Folder', 'Web'):
+            target = action['target']
+            if kind != 'App':
+                command = ['gio', 'open', target]
+            elif target.endswith('.desktop'):
+                command = ['gio', 'launch', target]
+            else:
+                command = [target, *action.get('args', [])]
+            subprocess.Popen(command, start_new_session=True)
+            return
+        action = kind
     if isinstance(action, list) and action:
         subprocess.Popen(action, start_new_session=True)
     elif action == 'Camera':
         subprocess.Popen([sys.executable, '-I', str(Path(__file__).with_name('camera.py'))],
                          start_new_session=True)
-    elif action == 'Notes':
-        launcher = Path.home()/'Desktop/Obsidian.desktop'
-        cmd = ['gio', 'launch', str(launcher)] if launcher.is_file() else ['kate', '-n']
-        subprocess.Popen(cmd, start_new_session=True)
-    elif action == 'ChatGPT':
-        subprocess.run(['gio', 'launch', '/usr/share/applications/chatgpt.desktop'],
-                       check=True, timeout=2)
-    elif action == 'Book':
-        folder = Path(config.get('bookDirectory', BOOK_DIR)).expanduser()
-        if not folder.is_dir():
-            raise FileNotFoundError(f'Book directory unavailable: {folder}')
-        subprocess.run(['gio', 'open', str(folder)], check=True, timeout=2)
     elif action in KMIX:
         # KDE handles the configured volume step, limit and display in one call.
         obj = bus.get_object('org.kde.kglobalaccel', '/component/kmix', introspect=False)
@@ -133,14 +143,13 @@ class Controls:
     def handle(self, event, count=1):
         if event in ('on', 'on-strip'):
             try:
-                self.config = json.loads(CONFIG.read_text())
+                self.config = read_config(CONFIG)
             except (OSError, ValueError) as exc:
+                self.config = {}
                 print(exc, file=sys.stderr, flush=True)
             self.previewing = False
             if event == 'on-strip':
-                self.buttons = self.config.get('buttons', BUTTONS)
-                if not isinstance(self.buttons, list) or len(self.buttons) != 5:
-                    self.buttons = BUTTONS
+                self.buttons = buttons_for(self.config)
                 self.ui.send('clear')
             else:
                 # Older readers only send a tap after lift; show the four
@@ -162,6 +171,8 @@ class Controls:
             self.previewing = False
             action = self.buttons[int(event[-1])]
             self.ui.send('clear')
+            if action is None:
+                return
             act(self.bus, event, {**self.config, event: action})
             self.ui.send('chip', choice=describe(action))
             return

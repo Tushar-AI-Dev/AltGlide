@@ -25,12 +25,18 @@ def main():
         spec = spec_from_file_location('client', Path(__file__).with_name('client.py'))
         client = module_from_spec(spec)
         spec.loader.exec_module(client)
-        buttons = list(map(client.describe, client.BUTTONS))
-        window.present(json.dumps(dict(mode='strip', buttons=buttons, index=2)))
+        try:
+            items = client.buttons_for(client.read_config(client.CONFIG))
+        except (OSError, ValueError):
+            items = client.BUTTONS
+        buttons = list(map(client.describe, items))
+        index = next((i for i, item in enumerate(items) if item), -1)
+        window.present(json.dumps(dict(mode='strip', buttons=buttons, index=index)))
         def chip():
             if '--save' in sys.argv:
                 window.grabWindow().save('strip-preview.png')
-            window.present(json.dumps(dict(mode='chip',choice=buttons[2])))
+            if index >= 0:
+                window.present(json.dumps(dict(mode='chip',choice=buttons[index])))
         def finish():
             if '--save' in sys.argv:
                 window.grabWindow().save('chip-preview.png')

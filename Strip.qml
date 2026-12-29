@@ -47,9 +47,9 @@ Window {
 
     // Paths use a common 24 x 24 grid. Keep glyphs legible over bright video.
     readonly property var paths: ({
-        Notes: '<rect x="4" y="2.8" width="16" height="18.4" rx="2.8"/><path d="M4 8h16M8 12h8M8 16h5"/>',
-        ChatGPT: '<path d="M21.5 11.4c0 5-4.2 8.6-9.5 8.6a11 11 0 0 1-4.2-.8L3 21l1.2-4.5A8 8 0 0 1 2.5 11.4C2.5 6.5 6.6 3 12 3s9.5 3.5 9.5 8.4Z"/><path d="M8 11.5h.1m3.9 0h.1m3.9 0h.1" stroke-width="2.8"/>',
-        Book: '<path d="M12 6C9 4 5.5 3.6 2 4.6V19c3.5-1 7-.6 10 1.4 3-2 6.5-2.4 10-1.4V4.6C18.5 3.6 15 4 12 6Zm0 0v14.4"/>',
+        App: '<rect x="2" y="3" width="20" height="18" rx="3"/><path d="M2 9h20M6 6h.1M9 6h.1"/>',
+        Folder: '<path d="M2 7V5a2 2 0 0 1 2-2h6l3 4h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2ZM2 9h20"/>',
+        Web: '<circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.5" ry="10"/><path d="M2 12h20"/>',
         PlayPause: '<path fill="white" stroke-width="1.6" d="M2.5 5.5 12 12 2.5 18.5Z"/><path stroke-width="3" d="M15 5.5v13M21 5.5v13"/>',
         Mute: '<path fill="white" stroke-width="1.5" d="M2 9h4l5-4v14l-5-4H2Z"/><path d="m16 9.5 5 5m0-5-5 5"/>',
         Previous: '<path d="M4 5v14"/><path fill="white" d="M19 5 8 12l11 7Z"/>',
@@ -124,12 +124,13 @@ Window {
                     width: 122
                     height: 66
                     radius: 15
-                    color: "#15ffffff"
+                    readonly property bool assigned: modelData.icon !== ""
+                    color: assigned ? "#15ffffff" : "#04ffffff"
                     border.color: "#09ffffff"
                     Rectangle {
                         anchors.fill: parent
                         radius: parent.radius
-                        opacity: hud.active === tile.index ? 1 : 0
+                        opacity: tile.assigned && hud.active === tile.index ? 1 : 0
                         Behavior on opacity { NumberAnimation { duration: 72 } }
                         gradient: Gradient {
                             GradientStop { position: 0; color: "#23a9ff" }
@@ -138,6 +139,7 @@ Window {
                         border.color: "#57d7ff"
                     }
                     Column {
+                        visible: tile.assigned
                         anchors.centerIn: parent
                         spacing: 4
                         Glyph { icon: tile.modelData.icon; anchors.horizontalCenter: parent.horizontalCenter }

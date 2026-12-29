@@ -1,6 +1,5 @@
 {
-  "buttons": ["Notes", "ChatGPT", "Book", "PlayPause", "Mute"],
-  "bookDirectory": "/mnt/shared/AIML/AIML/pdf",
+  "buttons": [null, null, null, "PlayPause", "Mute"],
   "tap0": "Previous",
   "tap1": "PlayPause",
   "tap2": "Next",

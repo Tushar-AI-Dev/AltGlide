@@ -26,8 +26,8 @@ class Strip(unittest.TestCase):
                       if c.args[0]=='strip']
         self.assertEqual(highlights,[0,1,2,3,4,1])
         self.controls.handle(finger.finish())
-        act.assert_called_once_with(None, 'pick1', {'pick1':'ChatGPT'})
-        self.ui.send.assert_called_with('chip',choice={'icon':'ChatGPT','label':'ChatGPT'})
+        act.assert_not_called()
+        self.ui.send.assert_called_with('clear')
 
     def test_boundary_and_cancel(self):
         finger = Stroke(.39,.07)
@@ -45,19 +45,26 @@ class Strip(unittest.TestCase):
         self.controls.handle('tap2')
         act.assert_called_with(None,'tap2',{'tap2':'Next'})
 
-    @patch('client.subprocess.run')
-    def test_launchers(self, run):
+    @patch('client.subprocess.Popen')
+    def test_launchers(self, launch):
         self.controls.handle('on-strip')
-        self.controls.handle('hover1')
-        run.assert_not_called()
-        self.controls.handle('pick1')
-        run.assert_called_once_with(['gio', 'launch', '/usr/share/applications/chatgpt.desktop'],
-                                    check=True, timeout=2)
-        with patch('client.Path.is_dir', return_value=True):
-            self.controls.handle('pick2')
-            run.assert_called_with(['gio', 'open', '/mnt/shared/AIML/AIML/pdf'],
-                                   check=True, timeout=2)
-            self.controls.config['bookDirectory'] = '/tmp/Books'
-            self.controls.handle('pick2')
-            run.assert_called_with(['gio', 'open', '/tmp/Books'], check=True, timeout=2)
-        self.ui.send.assert_called_with('chip', choice={'icon':'Book','label':'Book'})
+        for index in range(3):
+            self.controls.handle(f'hover{index}')
+            self.controls.handle(f'pick{index}')
+            self.ui.send.assert_called_with('clear')
+        launch.assert_not_called()
+        for kind, dest, cmd in [('Web', 'https://example.org/', ['gio', 'open']),
+                                ('Folder', '/tmp', ['gio', 'open']),
+                                ('App', '/bin/true', [])]:
+            self.controls.buttons[0] = dict(kind=kind, label='Example', target=dest)
+            self.controls.handle('pick0')
+            launch.assert_called_with(cmd + [dest], start_new_session=True)
+            self.ui.send.assert_called_with('chip', choice=dict(icon=kind, label='Example'))
+
+    @patch('client.act')
+    def test_media(self, act):
+        self.controls.handle('on-strip')
+        for index, action in [(3, 'PlayPause'), (4, 'Mute')]:
+            event = 'pick' + str(index)
+            self.controls.handle(event)
+            act.assert_called_with(None, event, {event: action})
