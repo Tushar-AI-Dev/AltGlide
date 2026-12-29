@@ -5,15 +5,12 @@ import QuartzCore
 enum ShortcutSymbols {
     static func name(for kind: ShortcutKind) -> String {
         switch kind {
-        case .notes: return "note.text"
-        case .textEdit: return "doc.text"
-        case .chatGPT: return "bubble.left.and.text.bubble.right"
-        case .documents: return "folder"
+        case .empty: return "plus"
         case .folder: return "folder.fill"
-        case .website: return "globe"
+        case .web: return "globe"
         case .mute: return "speaker.slash.fill"
         case .playPause: return "playpause.fill"
-        case .file: return "doc"
+        case .app: return "app"
         }
     }
 }
@@ -115,6 +112,10 @@ private final class StripSlotView: NSView {
     }
 
     func configure(with shortcut: Shortcut, selected: Bool) {
+        iconView.isHidden = !shortcut.isAssigned
+        titleLabel.isHidden = !shortcut.isAssigned
+        layer?.cornerRadius = 16
+        layer?.backgroundColor = shortcut.isAssigned ? nil : NSColor.white.withAlphaComponent(0.055).cgColor
         let weight: NSFont.Weight = selected ? .semibold : .regular
         let config = NSImage.SymbolConfiguration(pointSize: 19, weight: weight)
         iconView.image = NSImage(systemSymbolName: ShortcutSymbols.name(for: shortcut.kind), accessibilityDescription: shortcut.label)?
@@ -270,6 +271,7 @@ private final class StripContentView: NSView {
             chipGlass.isHidden = true
 
             stripGlass.frame.origin.x = (bounds.width - pillWidth) / 2.0
+            selectionCapsule.isHidden = !shortcuts[index].isAssigned
             let targetFrame = slotFrame(for: index)
 
             if animateSelection {
@@ -347,7 +349,7 @@ final class OverlayController {
     }
 
     func display(_ index: Int) {
-        if index < 0 {
+        if index < 0 || ((5..<10).contains(index) && !contentView.shortcuts[index - 5].isAssigned) {
             guard lastIndex != -1 else { return }
             lastIndex = -1
             hideGeneration += 1

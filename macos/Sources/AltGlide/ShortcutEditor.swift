@@ -1,4 +1,5 @@
 import AppKit
+import UniformTypeIdentifiers
 
 private final class SlotRowButton: NSControl {
     let iconView = NSImageView()
@@ -22,7 +23,7 @@ private final class SlotRowButton: NSControl {
         iconView.translatesAutoresizingMaskIntoConstraints = false
 
         indexLabel.font = NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .medium)
-        indexLabel.stringValue = "⌥\(tag + 1)"
+        indexLabel.stringValue = "\(tag + 1)"
         indexLabel.translatesAutoresizingMaskIntoConstraints = false
 
         titleLabel.font = NSFont.systemFont(ofSize: 13, weight: .medium)
@@ -58,7 +59,7 @@ private final class SlotRowButton: NSControl {
         let config = NSImage.SymbolConfiguration(pointSize: 14, weight: selected ? .semibold : .regular)
         iconView.image = NSImage(systemSymbolName: ShortcutSymbols.name(for: shortcut.kind), accessibilityDescription: shortcut.label)?
             .withSymbolConfiguration(config)
-        titleLabel.stringValue = shortcut.label.isEmpty ? "Untitled" : shortcut.label
+        titleLabel.stringValue = shortcut.isAssigned ? shortcut.label : "Empty"
         isSelected = selected
     }
 
@@ -92,15 +93,11 @@ final class ShortcutEditorController: NSWindowController, NSWindowDelegate {
     }
 
     private static let choices: [Choice] = [
-        Choice(kind: .file, name: "App or file", defaultLabel: "File", hint: "Choose an application (.app), file, or document you trust."),
-        Choice(kind: .folder, name: "Folder", defaultLabel: "Folder", hint: "Choose any folder to open in Finder."),
-        Choice(kind: .website, name: "Website", defaultLabel: "Website", hint: "Opens in your default browser. Use an https:// or http:// address."),
-        Choice(kind: .notes, name: "Obsidian or Notes", defaultLabel: "Notes", hint: "Opens Obsidian if installed, otherwise Apple Notes."),
-        Choice(kind: .textEdit, name: "TextEdit", defaultLabel: "TextEdit", hint: "Opens Apple TextEdit."),
-        Choice(kind: .chatGPT, name: "ChatGPT app or web", defaultLabel: "ChatGPT", hint: "Opens the ChatGPT app if installed, otherwise chatgpt.com."),
-        Choice(kind: .documents, name: "Documents folder", defaultLabel: "Documents", hint: "Opens your Documents folder in Finder."),
-        Choice(kind: .playPause, name: "Play or pause media", defaultLabel: "Play/Pause", hint: "Sends the macOS play/pause media key."),
-        Choice(kind: .mute, name: "Toggle mute", defaultLabel: "Mute", hint: "Mutes or unmutes your system audio output.")
+        Choice(kind: .folder, name: "Folder", defaultLabel: "Folder", hint: "Choose a folder to open in Finder."),
+        Choice(kind: .app, name: "App", defaultLabel: "App", hint: "Choose an application (.app)."),
+        Choice(kind: .web, name: "Web", defaultLabel: "Web", hint: "Enter a full https:// or http:// web address."),
+        Choice(kind: .mute, name: "Mute", defaultLabel: "Mute", hint: "Toggle system audio."),
+        Choice(kind: .playPause, name: "Play/Pause", defaultLabel: "Play/Pause", hint: "Play or pause the current media session.")
     ]
 
     private let store: ShortcutStore
@@ -114,6 +111,7 @@ final class ShortcutEditorController: NSWindowController, NSWindowDelegate {
     private let previewIconView = NSImageView()
     private let slotHeading = NSTextField(labelWithString: "")
     private let nameField = NSTextField()
+    private let clearButton = NSButton(title: "Clear slot", target: nil, action: nil)
     private let actionPopup = NSPopUpButton()
     private let destinationLabel = NSTextField(labelWithString: "Destination")
     private let targetField = NSTextField()
@@ -134,7 +132,7 @@ final class ShortcutEditorController: NSWindowController, NSWindowDelegate {
             backing: .buffered,
             defer: false
         )
-        window.title = "Customize Shortcuts"
+        window.title = "AltGlide Dashboard"
         window.titlebarAppearsTransparent = true
         window.titleVisibility = .hidden
         window.isMovableByWindowBackground = true
@@ -161,7 +159,7 @@ final class ShortcutEditorController: NSWindowController, NSWindowDelegate {
         sidebar.state = .active
         content.addSubview(sidebar)
 
-        let sidebarTitle = NSTextField(labelWithString: "AltGlide")
+        let sidebarTitle = NSTextField(labelWithString: "AltGlide Dashboard")
         sidebarTitle.font = NSFont.systemFont(ofSize: 15, weight: .semibold)
         sidebarTitle.textColor = .labelColor
         sidebarTitle.frame = NSRect(x: 20, y: 368, width: 184, height: 22)
@@ -208,7 +206,7 @@ final class ShortcutEditorController: NSWindowController, NSWindowDelegate {
         slotHeading.frame = NSRect(x: 80, y: 356, width: 325, height: 24)
         detailBg.addSubview(slotHeading)
 
-        let slotSub = NSTextField(labelWithString: "Hold Option (⌥) and lift on this slot to run.")
+        let slotSub = NSTextField(labelWithString: "Choose an action or leave this slot empty.")
         slotSub.font = NSFont.systemFont(ofSize: 12)
         slotSub.textColor = .secondaryLabelColor
         slotSub.frame = NSRect(x: 80, y: 339, width: 325, height: 16)
@@ -279,10 +277,15 @@ final class ShortcutEditorController: NSWindowController, NSWindowDelegate {
         hLine.layer?.backgroundColor = NSColor.separatorColor.cgColor
         detailBg.addSubview(hLine)
 
-        let resetBtn = NSButton(title: "Reset", target: self, action: #selector(resetClicked))
+        let resetBtn = NSButton(title: "Reset strip", target: self, action: #selector(resetClicked))
         resetBtn.bezelStyle = .rounded
-        resetBtn.frame = NSRect(x: 26, y: 17, width: 78, height: 30)
-        detailBg.addSubview(resetBtn)
+        resetBtn.frame = NSRect(x: 12, y: 17, width: 106, height: 30)
+        sidebar.addSubview(resetBtn)
+        clearButton.target = self
+        clearButton.action = #selector(clearClicked)
+        clearButton.bezelStyle = .rounded
+        clearButton.frame = NSRect(x: 26, y: 17, width: 102, height: 30)
+        detailBg.addSubview(clearButton)
 
         let cancelBtn = NSButton(title: "Cancel", target: self, action: #selector(cancelClicked))
         cancelBtn.bezelStyle = .rounded
@@ -313,15 +316,20 @@ final class ShortcutEditorController: NSWindowController, NSWindowDelegate {
         loading = true
         selected = slot
         let item = items[slot]
+        nameField.isEnabled = item.isAssigned
+        clearButton.isEnabled = item.isAssigned
         nameField.stringValue = item.label
         if let idx = Self.choices.firstIndex(where: { $0.kind == item.kind }) {
             actionPopup.selectItem(at: idx)
             hintLabel.stringValue = Self.choices[idx].hint
+        } else {
+            actionPopup.select(nil)
+            hintLabel.stringValue = "This slot is empty. Pick an action to set it up."
         }
         targetField.stringValue = item.target
 
-        let isWeb = item.kind == .website
-        let isPath = item.kind == .file || item.kind == .folder
+        let isWeb = item.kind == .web
+        let isPath = item.kind == .app || item.kind == .folder
         destinationLabel.stringValue = isWeb ? "Website address" : "Destination"
         targetField.placeholderString = isWeb ? "https://example.com" : "Browse or enter a full path"
         targetField.frame.size.width = isWeb ? 343 : 253
@@ -344,7 +352,7 @@ final class ShortcutEditorController: NSWindowController, NSWindowDelegate {
     }
 
     private func applyEdits() {
-        guard !loading else { return }
+        guard !loading, items[selected].isAssigned else { return }
         let rawLabel = nameField.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
         items[selected].label = String(rawLabel.prefix(Shortcut.maxLabel))
         items[selected].target = targetField.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -373,7 +381,9 @@ final class ShortcutEditorController: NSWindowController, NSWindowDelegate {
             panel.canChooseDirectories = true
             panel.canChooseFiles = false
         } else {
-            panel.message = "Choose an app, file, or document"
+            panel.message = "Choose an application"
+            panel.allowedContentTypes = [.applicationBundle]
+            panel.directoryURL = URL(fileURLWithPath: "/Applications")
             panel.canChooseDirectories = false
             panel.canChooseFiles = true
             panel.treatsFilePackagesAsDirectories = false
@@ -384,7 +394,7 @@ final class ShortcutEditorController: NSWindowController, NSWindowDelegate {
         panel.beginSheetModal(for: window) { [weak self] response in
             guard let self, response == .OK, let url = panel.url else { return }
             self.targetField.stringValue = url.path
-            if self.nameField.stringValue == "File" || self.nameField.stringValue == "Folder" {
+            if self.nameField.stringValue == "App" || self.nameField.stringValue == "Folder" {
                 let candidate = self.items[self.selected].kind == .folder
                     ? url.lastPathComponent
                     : url.deletingPathExtension().lastPathComponent
@@ -397,7 +407,12 @@ final class ShortcutEditorController: NSWindowController, NSWindowDelegate {
     }
 
     @objc private func resetClicked() {
-        items[selected] = Shortcut.defaults()[selected]
+        items = Shortcut.defaults()
+        selectSlot(0)
+    }
+
+    @objc private func clearClicked() {
+        items[selected] = .empty
         selectSlot(selected)
     }
 

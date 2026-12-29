@@ -1,60 +1,35 @@
 #!/usr/bin/env bash
 set -euo pipefail
-
 cd "$(dirname "$0")"
 
-mkdir -p dist/AltGlide.app/Contents/MacOS
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+app=dist/AltGlide.app
+mkdir -p "$app/Contents/MacOS"
 
-echo "Compiling AltGlide for macOS..."
-swiftc -O \
-    -target "$(uname -m)-apple-macosx13.0" \
-    -framework AppKit \
-    -framework AudioToolbox \
-    -framework CoreGraphics \
-    -framework QuartzCore \
-    -framework UserNotifications \
-    Sources/AltGlide/Gestures.swift \
-    Sources/AltGlide/Shortcuts.swift \
-    Sources/AltGlide/TrackpadReader.swift \
-    Sources/AltGlide/Actions.swift \
-    Sources/AltGlide/Overlay.swift \
-    Sources/AltGlide/ShortcutEditor.swift \
-    Sources/AltGlide/AppDelegate.swift \
-    Sources/AltGlide/main.swift \
-    -o dist/AltGlide.app/Contents/MacOS/AltGlide
+echo "Building AltGlide for Apple silicon and Intel..."
+for arch in arm64 x86_64; do
+    swiftc -O -target "$arch-apple-macosx13.0" \
+        -framework AppKit -framework AudioToolbox -framework CoreGraphics \
+        -framework QuartzCore -framework UserNotifications \
+        Sources/AltGlide/*.swift -o "$work/AltGlide-$arch"
+done
+binary="$app/Contents/MacOS/AltGlide"
+lipo -create "$work/AltGlide-arm64" "$work/AltGlide-x86_64" -output "$binary"
+lipo -verify_arch arm64 x86_64 "$binary"
+cp Info.plist "$app/Contents/Info.plist"
+codesign --force --sign - "$app"
+codesign --verify --strict "$app"
 
-cp Info.plist dist/AltGlide.app/Contents/Info.plist
+echo "Testing shortcuts, gestures and trackpad support..."
+swiftc -O -target "$(uname -m)-apple-macosx13.0" \
+    Sources/AltGlide/{Gestures,Shortcuts,TrackpadReader}.swift Tests/main.swift \
+    -o "$work/tests"
+"$work/tests"
 
-if command -v codesign >/dev/null 2>&1; then
-    codesign --force --sign - --deep dist/AltGlide.app
-fi
-
-echo "Building and running test suite..."
-swiftc -O \
-    -target "$(uname -m)-apple-macosx13.0" \
-    Sources/AltGlide/Gestures.swift \
-    Sources/AltGlide/Shortcuts.swift \
-    Sources/AltGlide/TrackpadReader.swift \
-    Tests/main.swift \
-    -o /tmp/altglide-macos-tests
-
-/tmp/altglide-macos-tests
-rm -f /tmp/altglide-macos-tests
-
-if command -v hdiutil >/dev/null 2>&1; then
-    echo "Packaging dist/AltGlide-macOS.dmg..."
-    DMG_STAGE="/tmp/altglide-dmg-stage"
-    rm -rf "$DMG_STAGE" dist/AltGlide-macOS.dmg
-    mkdir -p "$DMG_STAGE"
-    cp -R dist/AltGlide.app "$DMG_STAGE/"
-    ln -s /Applications "$DMG_STAGE/Applications"
-    hdiutil create \
-        -volname "AltGlide" \
-        -srcfolder "$DMG_STAGE" \
-        -ov \
-        -format UDZO \
-        dist/AltGlide-macOS.dmg >/dev/null
-    rm -rf "$DMG_STAGE"
-fi
-
-echo "Built dist/AltGlide.app and dist/AltGlide-macOS.dmg successfully."
+mkdir "$work/image"
+cp -R "$app" "$work/image/"
+cp ../LICENSE README.md "$work/image/"
+ln -s /Applications "$work/image/Applications"
+hdiutil create -volname AltGlide -srcfolder "$work/image" -ov -format UDZO dist/AltGlide-macOS.dmg
+echo "Built $app and dist/AltGlide-macOS.dmg."

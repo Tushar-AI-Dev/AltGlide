@@ -1,19 +1,18 @@
 import Foundation
 
 enum ShortcutKind: String, Codable, CaseIterable, Sendable {
-    case notes = "Notes"
-    case textEdit = "TextEdit"
-    case chatGPT = "ChatGPT"
-    case documents = "Documents"
-    case website = "Website"
-    case file = "File"
+    case empty = "Empty"
     case folder = "Folder"
+    case app = "App"
+    case web = "Web"
     case playPause = "PlayPause"
     case mute = "Mute"
 }
 
 struct Shortcut: Codable, Equatable, Sendable {
     static let maxLabel = 18
+    static let empty = Shortcut(label: "", kind: .empty)
+    var isAssigned: Bool { kind != .empty }
 
     var label: String
     var kind: ShortcutKind
@@ -34,15 +33,19 @@ struct Shortcut: Codable, Equatable, Sendable {
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         label = try container.decode(String.self, forKey: .label)
-        kind = try container.decode(ShortcutKind.self, forKey: .kind)
         target = try container.decodeIfPresent(String.self, forKey: .target) ?? ""
+        switch try container.decode(String.self, forKey: .kind) {
+        case "Notes", "TextEdit", "ChatGPT", "Documents": self = .empty
+        case "Website": kind = .web
+        case "File":
+            if target.lowercased().hasSuffix(".app") { kind = .app } else { self = .empty }
+        default: kind = try container.decode(ShortcutKind.self, forKey: .kind)
+        }
     }
 
     static func defaults() -> [Shortcut] {
         [
-            Shortcut(label: "Notes", kind: .notes),
-            Shortcut(label: "ChatGPT", kind: .chatGPT),
-            Shortcut(label: "Documents", kind: .documents),
+            .empty, .empty, .empty,
             Shortcut(label: "Play/Pause", kind: .playPause),
             Shortcut(label: "Mute", kind: .mute)
         ]
@@ -53,6 +56,7 @@ struct Shortcut: Codable, Equatable, Sendable {
     }
 
     func error(checkExists: Bool) -> String? {
+        if !isAssigned { return self == .empty ? nil : "Clear the slot or choose an action." }
         let trimmedLabel = label.trimmingCharacters(in: .whitespacesAndNewlines)
         if trimmedLabel.isEmpty || label.count > Self.maxLabel || Self.containsControlCharacters(label) {
             return "Enter a name between 1 and \(Self.maxLabel) characters."
@@ -62,7 +66,7 @@ struct Shortcut: Codable, Equatable, Sendable {
         }
 
         switch kind {
-        case .website:
+        case .web:
             guard let components = URLComponents(string: target),
                   let scheme = components.scheme?.lowercased(),
                   scheme == "http" || scheme == "https",
@@ -71,21 +75,19 @@ struct Shortcut: Codable, Equatable, Sendable {
                   URL(string: target) != nil else {
                 return "Enter a complete website address starting with https:// or http://."
             }
-        case .file, .folder:
+        case .app, .folder:
+            if kind == .app && !target.lowercased().hasSuffix(".app") { return "Choose an application (.app)." }
             guard target.hasPrefix("/") else {
                 return "Browse for a destination or enter a full path."
             }
             if checkExists {
                 var isDir: ObjCBool = false
                 let exists = FileManager.default.fileExists(atPath: target, isDirectory: &isDir)
-                let valid = kind == .folder ? (exists && isDir.boolValue) : (exists && !isDir.boolValue)
-                // On macOS, .app bundles are directories on disk; allow them for File shortcuts.
-                let isAppBundle = kind == .file && exists && isDir.boolValue && target.lowercased().hasSuffix(".app")
-                if !valid && !isAppBundle {
-                    return "Destination unavailable. Check the path or choose another shortcut in Customize shortcuts."
+                if !exists || !isDir.boolValue {
+                    return "Destination unavailable. Check the path or choose another shortcut in the dashboard."
                 }
             }
-        case .notes, .textEdit, .chatGPT, .documents, .playPause, .mute:
+        case .empty, .playPause, .mute:
             break
         }
 
@@ -97,6 +99,7 @@ final class ShortcutStore {
     let directoryURL: URL
     private let fileURL: URL
     private(set) var warning: String?
+    private(set) var needsSetup = true
 
     init(directoryURL: URL) {
         self.directoryURL = directoryURL
@@ -111,6 +114,7 @@ final class ShortcutStore {
 
     func load() -> [Shortcut] {
         warning = nil
+        needsSetup = true
         let defaults = Shortcut.defaults()
         guard FileManager.default.fileExists(atPath: fileURL.path) else {
             return defaults
@@ -123,9 +127,10 @@ final class ShortcutStore {
             guard items.count == 5, items.allSatisfy({ $0.error(checkExists: false) == nil }) else {
                 throw NSError(domain: "AltGlide", code: 1)
             }
+            needsSetup = false
             return items
         } catch {
-            warning = "Could not read shortcuts. Using defaults until you save in Customize shortcuts."
+            warning = "Could not read shortcuts. Using defaults until you save in the dashboard."
             return defaults
         }
     }
@@ -140,5 +145,6 @@ final class ShortcutStore {
         let data = try encoder.encode(items)
         try data.write(to: fileURL, options: .atomic)
         warning = nil
+        needsSetup = false
     }
 }

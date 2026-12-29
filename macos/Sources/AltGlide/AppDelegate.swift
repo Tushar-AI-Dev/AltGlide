@@ -32,9 +32,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         startReader()
         startTimer()
 
+        if store.needsSetup { openEditor() }
         if let warning = store.warning {
             notify(warning)
         }
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        openEditor()
+        return false
     }
 
     func applicationWillTerminate(_ notification: Notification) {
@@ -60,7 +66,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menu.addItem(statusMenuItem)
 
         menu.addItem(NSMenuItem(title: "Preview strip", action: #selector(previewStrip), keyEquivalent: ""))
-        menu.addItem(NSMenuItem(title: "Customize shortcuts…", action: #selector(openEditor), keyEquivalent: ","))
+        menu.addItem(NSMenuItem(title: "Dashboard…", action: #selector(openEditor), keyEquivalent: ","))
 
         pauseMenuItem = NSMenuItem(title: "Pause gestures", action: #selector(togglePause), keyEquivalent: "")
         menu.addItem(pauseMenuItem)
@@ -120,6 +126,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let action = current.finish()
             stroke = nil
             if button >= 0 {
+                guard shortcuts[button].isAssigned else { cancel(); return }
                 overlay.display(button + 5)
                 hideAt = Date().timeIntervalSince1970 + 0.52
             } else {
@@ -186,7 +193,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func previewStrip() {
         cancel()
-        overlay.display(2)
+        overlay.display(shortcuts.firstIndex(where: { $0.isAssigned }) ?? 0)
         hideAt = Date().timeIntervalSince1970 + 2.5
     }
 

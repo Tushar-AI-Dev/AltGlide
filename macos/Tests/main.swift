@@ -68,7 +68,11 @@ defer { try? FileManager.default.removeItem(at: tempDir) }
 
 let store = ShortcutStore(directoryURL: tempDir)
 let defaults = store.load()
-check(defaults.count == 5 && defaults[2].kind == .documents, "default documents slot")
+check(store.needsSetup, "first launch opens dashboard")
+check(defaults.count == 5 && defaults.prefix(3).allSatisfy { $0 == .empty && !$0.isAssigned }, "three empty slots")
+check(defaults[3].kind == .playPause && defaults[4].kind == .mute, "media controls only")
+check(Shortcut(label: "Invisible", kind: .empty).error(checkExists: false) != nil, "no hidden assignment")
+check(ShortcutKind.allCases.count == 6, "five actions plus empty")
 
 let sampleFile = tempDir.appendingPathComponent("sample.txt")
 try! "hello".write(to: sampleFile, atomically: true, encoding: .utf8)
@@ -77,30 +81,38 @@ let fakeApp = tempDir.appendingPathComponent("Demo.app")
 try! FileManager.default.createDirectory(at: fakeApp, withIntermediateDirectories: true)
 
 var items = defaults
-items[0] = Shortcut(label: "Read me", kind: .file, target: sampleFile.path)
-items[1] = Shortcut(label: "My AI", kind: .website, target: "https://example.org/chat?q=hello%20world")
-items[2] = Shortcut(label: "Demo App", kind: .file, target: fakeApp.path)
+items[0] = Shortcut(label: "Folder", kind: .folder, target: tempDir.path)
+items[1] = Shortcut(label: "My AI", kind: .web, target: "https://example.org/chat?q=hello%20world")
+items[2] = Shortcut(label: "Demo App", kind: .app, target: fakeApp.path)
 items[3] = Shortcut(label: "Music", kind: .playPause)
-items[4] = Shortcut(label: "Edit", kind: .textEdit)
+items[4] = .empty
 check(items.allSatisfy { $0.error(checkExists: true) == nil }, "valid targets including .app bundle")
 
 try! store.save(items)
 check(ShortcutStore(directoryURL: tempDir).load() == items, "restore edited shortcuts")
 
-check(Shortcut(label: " ", kind: .notes).error(checkExists: false) != nil, "empty name")
-check(Shortcut(label: String(repeating: "x", count: Shortcut.maxLabel + 1), kind: .notes).error(checkExists: false) != nil, "long name")
-check(Shortcut(label: "Bad\nName", kind: .notes).error(checkExists: false) != nil, "control char in label")
+check(Shortcut(label: " ", kind: .mute).error(checkExists: false) != nil, "empty name")
+check(Shortcut(label: String(repeating: "x", count: Shortcut.maxLabel + 1), kind: .mute).error(checkExists: false) != nil, "long name")
+check(Shortcut(label: "Bad\nName", kind: .mute).error(checkExists: false) != nil, "control char in label")
 
 for bad in ["example.org", "file:///Applications/Notes.app", "javascript:alert(1)", "https://", "https://a:b@example.org/"] {
-    check(Shortcut(label: "Web", kind: .website, target: bad).error(checkExists: false) != nil, "invalid website \(bad)")
+    check(Shortcut(label: "Web", kind: .web, target: bad).error(checkExists: false) != nil, "invalid website \(bad)")
 }
 
-check(Shortcut(label: "Rel", kind: .file, target: "readme.txt").error(checkExists: false) != nil, "relative file")
-check(Shortcut(label: "DirAsFile", kind: .file, target: tempDir.path).error(checkExists: true) != nil, "folder as file")
+check(Shortcut(label: "Rel", kind: .app, target: "readme.txt").error(checkExists: false) != nil, "relative file")
+check(Shortcut(label: "DirAsFile", kind: .app, target: tempDir.path).error(checkExists: true) != nil, "folder as file")
 check(Shortcut(label: "FileAsDir", kind: .folder, target: sampleFile.path).error(checkExists: true) != nil, "file as folder")
 check(Shortcut(label: "Missing", kind: .folder, target: tempDir.appendingPathComponent("missing").path).error(checkExists: true) != nil, "missing folder")
 
 let jsonURL = tempDir.appendingPathComponent("shortcuts.json")
+let legacy = #"[{"label":"Notes","kind":"Notes"},{"label":"ChatGPT","kind":"ChatGPT"},{"label":"Documents","kind":"Documents"},{"label":"Play/Pause","kind":"PlayPause"},{"label":"Mute","kind":"Mute"}]"#
+try! legacy.write(to: jsonURL, atomically: true, encoding: .utf8)
+check(store.load() == defaults && store.warning == nil, "retire old presets")
+check(try! String(contentsOf: jsonURL, encoding: .utf8) == legacy, "wait for explicit save")
+try! store.save(items)
+let oldKinds = try! String(contentsOf: jsonURL, encoding: .utf8).replacingOccurrences(of: "\"App\"", with: "\"File\"").replacingOccurrences(of: "\"Web\"", with: "\"Website\"")
+try! oldKinds.write(to: jsonURL, atomically: true, encoding: .utf8)
+check(store.load() == items && !store.needsSetup, "preserve supported user assignments")
 for broken in ["{", "null", "[]", "[null,null,null,null,null]", "[{\"label\":\"x\",\"kind\":\"Unknown\"}]"] {
     try! broken.write(to: jsonURL, atomically: true, encoding: .utf8)
     let recovered = store.load()

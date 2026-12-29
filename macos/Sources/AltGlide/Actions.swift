@@ -67,27 +67,10 @@ final class Actions {
         }
 
         switch shortcut.kind {
-        case .notes:
-            if FileManager.default.fileExists(atPath: "/Applications/Obsidian.app") {
-                try openPath("/Applications/Obsidian.app")
-            } else {
-                openApp(paths: ["/System/Applications/Notes.app"], fallbackName: "Notes")
-            }
-        case .textEdit:
-            openApp(paths: ["/System/Applications/TextEdit.app"], fallbackName: "TextEdit")
-        case .chatGPT:
-            if FileManager.default.fileExists(atPath: "/Applications/ChatGPT.app") {
-                try openPath("/Applications/ChatGPT.app")
-            } else if let url = URL(string: "https://chatgpt.com/") {
-                openURL(url)
-            }
-        case .documents:
-            let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first
-                ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Documents")
-            try openPath(docs.path)
-        case .file, .folder:
+        case .empty: return
+        case .app, .folder:
             try openPath(shortcut.target)
-        case .website:
+        case .web:
             guard let url = URL(string: shortcut.target) else {
                 throw ActionError.message("Invalid website address.")
             }
