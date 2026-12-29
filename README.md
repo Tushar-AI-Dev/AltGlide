@@ -1,8 +1,8 @@
 # AltGlide
 
-Hold either **Alt** key and slide across the top edge of your touchpad. Lift your finger to open the highlighted shortcut. Release Alt first to cancel.
+Hold **Alt** on Linux or Windows, or **Option (⌥)** on macOS, and slide one finger along the top edge of your touchpad. Lift your finger to run the highlighted shortcut. Release the key first to cancel.
 
-All three platforms start with three empty slots, **Play/Pause** and **Mute**. Select a slot in the dashboard and choose **Folder**, **App**, **Web**, **Mute** or **Play/Pause**. **Clear slot** empties one button. **Reset strip** restores the defaults. Save to apply your changes.
+[Download and install](#download-and-install) · [Customize your strip](#customize-your-strip) · [Other gestures](#gestures)
 
 ![Default Windows strip with three blank slots, Play/Pause and Mute](windows/Assets/shortcuts.png)
 
@@ -16,7 +16,11 @@ All three platforms start with three empty slots, **Play/Pause** and **Mute**. S
 bash install.sh
 ```
 
-After installation, the dashboard opens automatically in your desktop session. Reopen **AltGlide Dashboard** from the application menu, or run `/usr/bin/python3 -I dashboard.py` in the extracted folder to configure shortcuts before installing.
+The dashboard opens after installation in a graphical session. You can also set up shortcuts before installing. With Python 3 and PyQt6 Widgets installed, run this command from the extracted folder.
+
+```sh
+/usr/bin/python3 -I dashboard.py
+```
 
 The installer checks the device paths and runs tests before asking for sudo. This build targets the configured ELAN touchpad and AT keyboard on KDE with systemd. See the [Linux guide](LINUX.md) for dependencies, device paths, settings and removal.
 
@@ -28,7 +32,7 @@ The updated reader shares the touchpad with KDE to avoid lost release events. Th
 
 If an older version is running, right-click the blue A in the system tray and choose **Exit**. Select **Extract All** on the ZIP and open **Dashboard.exe**. Keep it next to **AltGlide.exe**. The dashboard starts AltGlide for you.
 
-The first three slots start empty. The last two are **Play/Pause** and **Mute**. Choose a slot, select **Folder**, **App**, **Web**, **Mute** or **Play/Pause**, then save. Reopen the dashboard from the extracted folder or the tray menu. Double-click the tray icon to preview the strip.
+Double-click the blue A in the system tray to preview the strip.
 
 Requires x64 Windows 10 version 2004 or later or Windows 11 with a Precision Touchpad. The portable build is unsigned. See the [Windows guide](windows/README.md) for troubleshooting and source builds.
 
@@ -38,9 +42,44 @@ Requires x64 Windows 10 version 2004 or later or Windows 11 with a Precision Tou
 
 Hold **Option (⌥)** and slide along the top of your trackpad. The app is ad-hoc signed and not notarized. See the [macOS guide](macos/README.md) for source builds and permissions.
 
+## Customize your strip
+
+**Slots 1–3 start empty. Slot 4 is Play/Pause and slot 5 is Mute.** You can change any of the five slots. An empty slot does nothing when you lift your finger.
+
+### Open the dashboard
+
+| Platform | How to open it |
+| --- | --- |
+| [Linux · KDE Plasma](LINUX.md) | Search for **AltGlide Dashboard** in the application menu. |
+| [Windows](windows/README.md) | Open **Dashboard.exe** in the extracted folder or right-click the blue **A** in the tray and select **Dashboard • Customize shortcuts**. |
+| [macOS](macos/README.md) | Choose **A → Dashboard** in the menu bar or open **AltGlide.app** again. |
+
+### Set up your first shortcut
+
+1. Select **slot 1**, the leftmost position on the strip.
+2. Choose **Folder** under **Action**, then select **Browse** and pick a folder you use often.
+3. Give the button a short name, such as **Projects**, and select **Save changes**.
+4. Hold **Alt** or **Option (⌥)** and touch the top-left edge of the pad. When **Projects** is highlighted, lift your finger while holding the key. Your folder opens.
+
+![Windows dashboard showing the five slots, action picker and button name field](windows/Assets/dashboard.png)
+
+### Choose an action
+
+| Action | What to select |
+| --- | --- |
+| **Folder** | Browse to a folder to open in your file manager. |
+| **App** | Choose a trusted executable or `.desktop` launcher on Linux, an `.exe` or `.lnk` on Windows, or an `.app` on macOS. |
+| **Web** | Enter the full address of a site, including `https://` or `http://`. It opens in your default browser. |
+| **Mute** | Toggle system audio. |
+| **Play/Pause** | Play or pause the current media session. |
+
+**Clear slot** empties the selected button. **Reset strip** restores the original layout across all five slots. Choose **Save changes** to keep your edits or **Cancel** to discard them.
+
+If you see old shortcuts after updating, open the dashboard and choose **Reset strip → Save changes** to start fresh. This replaces your saved assignments.
+
 ## Gestures
 
-Keep either Alt key pressed while you move one finger.
+Hold **Alt** on Linux or Windows, or **Option (⌥)** on macOS, while moving one finger.
 
 | Gesture | Action |
 | --- | --- |
