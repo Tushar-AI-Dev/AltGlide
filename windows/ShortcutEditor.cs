@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Drawing.Drawing2D;
 
 namespace AltGlide;
@@ -38,9 +39,13 @@ internal sealed class StudioCard : Panel
 
 internal sealed class StudioSlot : Button
 {
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public int Number { get; init; }
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public ShortcutKind Kind { get; set; }
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public string SlotLabel { get; set; }="";
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public bool Selected { get; set; }
     public StudioSlot()
     {
