@@ -4,7 +4,7 @@ Hold either **Option (⌥)** key and slide one finger across your trackpad to la
 
 ## Download and set up
 
-1. Download [AltGlide-macOS.dmg](https://github.com/vedantreddy45/AltGlide/releases/latest/download/AltGlide-macOS.dmg) for macOS 13 or later on Apple silicon or Intel.
+1. Download [AltGlide-macOS.dmg](https://github.com/Tushar-AI-Dev/AltGlide/releases/download/v0.4.0/AltGlide-macOS.dmg) for macOS 13 or later on Apple silicon or Intel.
 2. Quit any older copy. Open the disk image, drag **AltGlide** to **Applications**, then launch it from there.
 3. The dashboard opens on first use. Reopen **AltGlide.app** or use **A → Dashboard** in the menu bar at any time.
 

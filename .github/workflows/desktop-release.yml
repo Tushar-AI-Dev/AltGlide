@@ -1,0 +1,74 @@
+name: Desktop release
+
+on:
+  push:
+    branches: ['release/v0.4.0']
+
+permissions:
+  contents: read
+
+jobs:
+  macos:
+    if: github.repository == 'Tushar-AI-Dev/AltGlide'
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: bash macos/build.sh
+      - run: hdiutil verify macos/dist/AltGlide-macOS.dmg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-macos
+          path: macos/dist/AltGlide-macOS.dmg
+          if-no-files-found: error
+
+  windows:
+    if: github.repository == 'Tushar-AI-Dev/AltGlide'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - run: ./windows/Publish-Windows.ps1
+      - name: Check portable archive
+        shell: pwsh
+        run: |
+          Expand-Archive windows/dist/AltGlide-Windows-x64.zip -DestinationPath unpacked
+          foreach ($file in 'AltGlide.exe','Dashboard.exe','README.md','LICENSE') {
+            if ((Get-Item "unpacked/$file").Length -eq 0) { throw "Empty file $file" }
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-windows
+          path: windows/dist/AltGlide-Windows-x64.zip
+          if-no-files-found: error
+
+  publish:
+    needs: [macos, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: desktop-*
+          merge-multiple: true
+      - name: Publish both downloads
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cat > notes.md <<'NOTES'
+          Shortcut Studio brings a live five-slot preview, clearer selection highlights and a dark editor to macOS and Windows. Pick a slot to edit its action, then save your changes.
+
+          - **macOS 13 or later** — Open the DMG and drag AltGlide into Applications. Supports Apple silicon and Intel. The app is ad-hoc signed and has not been notarized by Apple.
+          - **Windows 10 (2004 or later) or 11, x64** — Exit any running copy, extract the ZIP and open Dashboard.exe. Keep AltGlide.exe beside it. The unsigned package includes the .NET runtime and requires a Precision Touchpad.
+
+          This release is from the Tushar-AI-Dev fork. It covers macOS and Windows.
+          NOTES
+          gh release create v0.4.0 AltGlide-macOS.dmg AltGlide-Windows-x64.zip \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "AltGlide v0.4.0 — Shortcut Studio" --notes-file notes.md

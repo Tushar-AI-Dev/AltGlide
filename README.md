@@ -28,7 +28,7 @@ The updated reader shares the touchpad with KDE to avoid lost release events. Th
 
 ### Windows · x64
 
-[Download AltGlide-Windows-x64.zip](https://github.com/vedantreddy45/AltGlide/releases/latest/download/AltGlide-Windows-x64.zip). The ZIP includes the .NET runtime. **You don't need to install .NET or the SDK.**
+[Download AltGlide-Windows-x64.zip](https://github.com/Tushar-AI-Dev/AltGlide/releases/download/v0.4.0/AltGlide-Windows-x64.zip). The ZIP includes the .NET runtime. **You don't need to install .NET or the SDK.**
 
 If an older version is running, right-click the blue A in the system tray and choose **Exit**. Select **Extract All** on the ZIP and open **Dashboard.exe**. Keep it next to **AltGlide.exe**. The dashboard starts AltGlide for you.
 
@@ -38,7 +38,7 @@ Requires x64 Windows 10 version 2004 or later or Windows 11 with a Precision Tou
 
 ### macOS · Apple Silicon & Intel
 
-[Download AltGlide-macOS.dmg](https://github.com/vedantreddy45/AltGlide/releases/latest/download/AltGlide-macOS.dmg) for macOS 13 or later. Drag **AltGlide** to **Applications** and open it. The dashboard appears on first launch. Reopen it from the **A** menu or by opening the app again.
+[Download AltGlide-macOS.dmg](https://github.com/Tushar-AI-Dev/AltGlide/releases/download/v0.4.0/AltGlide-macOS.dmg) for macOS 13 or later. Drag **AltGlide** to **Applications** and open it. The dashboard appears on first launch. Reopen it from the **A** menu or by opening the app again.
 
 Hold **Option (⌥)** and slide along the top of your trackpad. The app is ad-hoc signed and not notarized. See the [macOS guide](macos/README.md) for source builds and permissions.
 

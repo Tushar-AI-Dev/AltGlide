@@ -9,7 +9,7 @@ Hold either Alt key and slide one finger across your touchpad to launch apps and
 Requires x64 Windows 10 version 2004 or later or Windows 11 with a Precision Touchpad. The unsigned ZIP includes the app runtime. No separate .NET installation is required.
 
 1. If an older copy is running, right-click the blue A in the system tray and choose **Exit**.
-2. [Download AltGlide-Windows-x64.zip](https://github.com/vedantreddy45/AltGlide/releases/latest/download/AltGlide-Windows-x64.zip) and select **Extract All**. The green Code menu downloads source only.
+2. [Download AltGlide-Windows-x64.zip](https://github.com/Tushar-AI-Dev/AltGlide/releases/download/v0.4.0/AltGlide-Windows-x64.zip) and select **Extract All**. The green Code menu downloads source only.
 3. Open **Dashboard.exe** in the extracted folder. Keep **AltGlide.exe** beside it. Opening the dashboard starts AltGlide if needed.
 4. Choose your shortcuts and select **Save changes**. AltGlide stays in the system tray when you close the dashboard.
 
@@ -19,7 +19,7 @@ Opening **AltGlide.exe** also shows the dashboard on first use. After saving, us
 
 Slots 1–3 start blank. Slot 4 is **Play/Pause** and slot 5 is **Mute**. Empty slots never open anything. You can change any slot or leave it empty.
 
-![AltGlide Dashboard showing five slots](https://raw.githubusercontent.com/vedantreddy45/AltGlide/main/windows/Assets/dashboard.png)
+![AltGlide Dashboard showing five slots](https://raw.githubusercontent.com/Tushar-AI-Dev/AltGlide/v0.4.0/docs/dashboard-preview.svg)
 
 Open **Dashboard.exe** again or right-click the blue A and select **Dashboard • Customize shortcuts**. Select a slot, pick one of five actions, then edit the button name.
 
