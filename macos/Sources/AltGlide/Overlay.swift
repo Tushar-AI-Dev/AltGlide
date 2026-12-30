@@ -189,7 +189,7 @@ private final class StripContentView: NSView {
         selectionCapsule.frame = slotFrame(for: 0)
         selectionCapsule.layer?.cornerRadius = 17
         selectionCapsule.layer?.cornerCurve = .continuous
-        selectionCapsule.layer?.backgroundColor = NSColor(srgbRed: 0.08, green: 0.52, blue: 1.0, alpha: 0.52).cgColor
+        selectionCapsule.layer?.backgroundColor = NSColor(srgbRed: 0.28, green: 0.47, blue: 0.73, alpha: 0.70).cgColor
 
         selectionRim.colors = [
             NSColor.white.withAlphaComponent(0.55).cgColor,
@@ -222,7 +222,7 @@ private final class StripContentView: NSView {
 
         chipIconWell.wantsLayer = true
         chipIconWell.layer?.cornerRadius = 17
-        chipIconWell.layer?.backgroundColor = NSColor(srgbRed: 0.08, green: 0.52, blue: 1.0, alpha: 0.78).cgColor
+        chipIconWell.layer?.backgroundColor = NSColor(srgbRed: 0.28, green: 0.47, blue: 0.73, alpha: 0.90).cgColor
         chipIconWell.frame = NSRect(x: 8, y: 8, width: 34, height: 34)
 
         chipIconView.imageScaling = .scaleProportionallyUpOrDown

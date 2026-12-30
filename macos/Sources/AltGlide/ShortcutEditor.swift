@@ -1,14 +1,20 @@
 import AppKit
 import UniformTypeIdentifiers
 
-private final class SlotRowButton: NSControl {
-    let iconView = NSImageView()
-    let indexLabel = NSTextField(labelWithString: "")
-    let titleLabel = NSTextField(labelWithString: "")
+private enum StudioColor {
+    static let base = NSColor(srgbRed: 0.067, green: 0.082, blue: 0.118, alpha: 1)
+    static let card = NSColor(srgbRed: 0.102, green: 0.125, blue: 0.173, alpha: 1)
+    static let border = NSColor(srgbRed: 0.188, green: 0.231, blue: 0.302, alpha: 1)
+    static let accent = NSColor(srgbRed: 0.51, green: 0.71, blue: 1, alpha: 1)
+    static let muted = NSColor(srgbRed: 0.65, green: 0.70, blue: 0.78, alpha: 1)
+}
 
-    var isSelected = false {
-        didSet { updateAppearance() }
-    }
+private final class SlotRowButton: NSControl {
+    private let iconView = NSImageView()
+    private let indexLabel = NSTextField(labelWithString: "")
+    private let titleLabel = NSTextField(labelWithString: "")
+    private var assigned = false
+    var isSelected = false { didSet { updateAppearance() } }
 
     init(tag: Int, target: AnyObject?, action: Selector?) {
         super.init(frame: .zero)
@@ -16,75 +22,62 @@ private final class SlotRowButton: NSControl {
         self.target = target
         self.action = action
         wantsLayer = true
-        layer?.cornerRadius = 9
+        layer?.cornerRadius = 13
         layer?.cornerCurve = .continuous
-
+        layer?.borderWidth = 1
         iconView.imageScaling = .scaleProportionallyUpOrDown
-        iconView.translatesAutoresizingMaskIntoConstraints = false
-
-        indexLabel.font = NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .medium)
-        indexLabel.stringValue = "\(tag + 1)"
-        indexLabel.translatesAutoresizingMaskIntoConstraints = false
-
-        titleLabel.font = NSFont.systemFont(ofSize: 13, weight: .medium)
+        iconView.frame = NSRect(x: 0, y: 33, width: 24, height: 24)
+        indexLabel.font = .monospacedDigitSystemFont(ofSize: 10, weight: .medium)
+        indexLabel.frame = NSRect(x: 11, y: 64, width: 28, height: 15)
+        indexLabel.stringValue = String(format: "%02d", tag + 1)
+        titleLabel.font = .systemFont(ofSize: 12, weight: .medium)
+        titleLabel.alignment = .center
         titleLabel.lineBreakMode = .byTruncatingTail
-        titleLabel.translatesAutoresizingMaskIntoConstraints = false
-
         addSubview(iconView)
-        addSubview(titleLabel)
         addSubview(indexLabel)
-
-        NSLayoutConstraint.activate([
-            iconView.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 10),
-            iconView.centerYAnchor.constraint(equalTo: centerYAnchor),
-            iconView.widthAnchor.constraint(equalToConstant: 18),
-            iconView.heightAnchor.constraint(equalToConstant: 18),
-
-            titleLabel.leadingAnchor.constraint(equalTo: iconView.trailingAnchor, constant: 9),
-            titleLabel.trailingAnchor.constraint(lessThanOrEqualTo: indexLabel.leadingAnchor, constant: -6),
-            titleLabel.centerYAnchor.constraint(equalTo: centerYAnchor),
-
-            indexLabel.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -10),
-            indexLabel.centerYAnchor.constraint(equalTo: centerYAnchor)
-        ])
-
+        addSubview(titleLabel)
+        setAccessibilityRole(.button)
         updateAppearance()
     }
 
-    required init?(coder: NSCoder) {
-        fatalError("init(coder:) has not been implemented")
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    override func layout() {
+        super.layout()
+        iconView.frame.origin.x = bounds.midX - 12
+        titleLabel.frame = NSRect(x: 7, y: 10, width: bounds.width - 14, height: 18)
     }
 
     func configure(with shortcut: Shortcut, selected: Bool) {
-        let config = NSImage.SymbolConfiguration(pointSize: 14, weight: selected ? .semibold : .regular)
-        iconView.image = NSImage(systemSymbolName: ShortcutSymbols.name(for: shortcut.kind), accessibilityDescription: shortcut.label)?
+        assigned = shortcut.isAssigned
+        iconView.frame.origin.x = bounds.midX - 12
+        titleLabel.frame = NSRect(x: 7, y: 10, width: bounds.width - 14, height: 18)
+        let config = NSImage.SymbolConfiguration(pointSize: 18, weight: .medium)
+        iconView.image = NSImage(systemSymbolName: ShortcutSymbols.name(for: shortcut.kind), accessibilityDescription: nil)?
             .withSymbolConfiguration(config)
-        titleLabel.stringValue = shortcut.isAssigned ? shortcut.label : "Empty"
+        titleLabel.stringValue = assigned ? shortcut.label : "Empty"
+        setAccessibilityLabel("Slot \(tag + 1), \(titleLabel.stringValue)")
         isSelected = selected
     }
 
     private func updateAppearance() {
-        if isSelected {
-            layer?.backgroundColor = NSColor.controlAccentColor.withAlphaComponent(0.15).cgColor
-            iconView.contentTintColor = .controlAccentColor
-            titleLabel.textColor = .labelColor
-            titleLabel.font = NSFont.systemFont(ofSize: 13, weight: .semibold)
-            indexLabel.textColor = .controlAccentColor
-        } else {
-            layer?.backgroundColor = NSColor.clear.cgColor
-            iconView.contentTintColor = .secondaryLabelColor
-            titleLabel.textColor = .labelColor
-            titleLabel.font = NSFont.systemFont(ofSize: 13, weight: .regular)
-            indexLabel.textColor = .tertiaryLabelColor
-        }
+        layer?.backgroundColor = (isSelected
+            ? NSColor(srgbRed: 0.15, green: 0.27, blue: 0.44, alpha: 1)
+            : assigned ? StudioColor.card : StudioColor.base).cgColor
+        layer?.borderColor = (isSelected ? StudioColor.accent : StudioColor.border).cgColor
+        iconView.contentTintColor = isSelected ? StudioColor.accent : StudioColor.muted
+        indexLabel.textColor = isSelected ? StudioColor.accent : StudioColor.muted
+        titleLabel.textColor = assigned || isSelected ? .white : StudioColor.muted
     }
 
-    override func hitTest(_ point: NSPoint) -> NSView? {
-        super.hitTest(point) == nil ? nil : self
-    }
-
+    override var acceptsFirstResponder: Bool { true }
     override func mouseDown(with event: NSEvent) {
+        window?.makeFirstResponder(self)
         sendAction(action, to: target)
+    }
+    override func keyDown(with event: NSEvent) {
+        if event.keyCode == 49 || event.keyCode == 36 { sendAction(action, to: target) }
+        else { super.keyDown(with: event) }
     }
 }
 
@@ -131,12 +124,13 @@ final class ShortcutEditorController: NSWindowController, NSWindowDelegate {
         self.items = shortcuts
 
         let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 660, height: 420),
+            contentRect: NSRect(x: 0, y: 0, width: 740, height: 560),
             styleMask: [.titled, .closable, .fullSizeContentView],
             backing: .buffered,
             defer: false
         )
         window.title = "AltGlide Dashboard"
+        window.appearance = NSAppearance(named: .darkAqua)
         window.titlebarAppearsTransparent = true
         window.titleVisibility = .hidden
         window.isMovableByWindowBackground = true
@@ -155,154 +149,110 @@ final class ShortcutEditorController: NSWindowController, NSWindowDelegate {
 
     private func buildUI() {
         guard let content = window?.contentView else { return }
+        content.wantsLayer = true
+        content.layer?.backgroundColor = StudioColor.base.cgColor
 
-        // Vibrancy sidebar on the left (System Settings style).
-        let sidebar = NSVisualEffectView(frame: NSRect(x: 0, y: 0, width: 224, height: 420))
-        sidebar.material = .sidebar
-        sidebar.blendingMode = .behindWindow
-        sidebar.state = .active
-        content.addSubview(sidebar)
-
-        let sidebarTitle = NSTextField(labelWithString: "AltGlide Dashboard")
-        sidebarTitle.font = NSFont.systemFont(ofSize: 15, weight: .semibold)
-        sidebarTitle.textColor = .labelColor
-        sidebarTitle.frame = NSRect(x: 20, y: 368, width: 184, height: 22)
-        sidebar.addSubview(sidebarTitle)
-
-        let sidebarCaption = NSTextField(labelWithString: "Top-edge shortcuts")
-        sidebarCaption.font = NSFont.systemFont(ofSize: 11.5, weight: .regular)
-        sidebarCaption.textColor = .secondaryLabelColor
-        sidebarCaption.frame = NSRect(x: 20, y: 348, width: 184, height: 16)
-        sidebar.addSubview(sidebarCaption)
+        func label(_ text: String, _ frame: NSRect, _ size: CGFloat, _ weight: NSFont.Weight, _ color: NSColor) {
+            let field = NSTextField(labelWithString: text)
+            field.frame = frame
+            field.font = .systemFont(ofSize: size, weight: weight)
+            field.textColor = color
+            content.addSubview(field)
+        }
+        label("ALTGLIDE  /  DASHBOARD", NSRect(x: 30, y: 500, width: 340, height: 17), 11, .semibold, StudioColor.accent)
+        label("Shortcut studio", NSRect(x: 30, y: 460, width: 440, height: 37), 27, .bold, .white)
+        label("STRIP PREVIEW", NSRect(x: 30, y: 429, width: 220, height: 17), 11, .semibold, StudioColor.accent)
+        label("Select a slot to edit its action.", NSRect(x: 385, y: 429, width: 325, height: 17), 12, .regular, StudioColor.muted)
 
         for i in 0..<5 {
             let row = SlotRowButton(tag: i, target: self, action: #selector(slotClicked(_:)))
-            row.frame = NSRect(x: 12, y: 294 - i * 44, width: 200, height: 38)
-            sidebar.addSubview(row)
+            row.frame = NSRect(x: 30 + i * 138, y: 332, width: 128, height: 88)
+            content.addSubview(row)
             slotRows.append(row)
         }
 
-        // Subtle vertical divider.
-        let vLine = NSView(frame: NSRect(x: 224, y: 0, width: 1, height: 420))
-        vLine.wantsLayer = true
-        vLine.layer?.backgroundColor = NSColor.separatorColor.cgColor
-        content.addSubview(vLine)
-
-        // Right detail area with native window background.
-        let detailBg = NSView(frame: NSRect(x: 225, y: 0, width: 435, height: 420))
-        detailBg.wantsLayer = true
-        detailBg.layer?.backgroundColor = NSColor.windowBackgroundColor.cgColor
-        content.addSubview(detailBg)
+        let card = NSView(frame: NSRect(x: 30, y: 80, width: 680, height: 230))
+        card.wantsLayer = true
+        card.layer?.cornerRadius = 16
+        card.layer?.cornerCurve = .continuous
+        card.layer?.backgroundColor = StudioColor.card.cgColor
+        card.layer?.borderColor = StudioColor.border.cgColor
+        card.layer?.borderWidth = 1
+        content.addSubview(card)
 
         previewIconWell.wantsLayer = true
-        previewIconWell.layer?.cornerRadius = 11
+        previewIconWell.layer?.cornerRadius = 10
         previewIconWell.layer?.cornerCurve = .continuous
-        previewIconWell.layer?.backgroundColor = NSColor.controlAccentColor.withAlphaComponent(0.14).cgColor
-        previewIconWell.frame = NSRect(x: 28, y: 344, width: 40, height: 40)
+        previewIconWell.layer?.backgroundColor = StudioColor.border.cgColor
+        previewIconWell.frame = NSRect(x: 18, y: 180, width: 32, height: 32)
         previewIconView.imageScaling = .scaleProportionallyUpOrDown
-        previewIconView.contentTintColor = .controlAccentColor
-        previewIconView.frame = NSRect(x: 10, y: 10, width: 20, height: 20)
+        previewIconView.contentTintColor = StudioColor.accent
+        previewIconView.frame = NSRect(x: 7, y: 7, width: 18, height: 18)
         previewIconWell.addSubview(previewIconView)
-        detailBg.addSubview(previewIconWell)
+        card.addSubview(previewIconWell)
+        slotHeading.font = .systemFont(ofSize: 17, weight: .semibold)
+        slotHeading.textColor = .white
+        slotHeading.frame = NSRect(x: 60, y: 184, width: 550, height: 24)
+        card.addSubview(slotHeading)
 
-        slotHeading.font = NSFont.systemFont(ofSize: 18, weight: .semibold)
-        slotHeading.textColor = .labelColor
-        slotHeading.frame = NSRect(x: 80, y: 356, width: 325, height: 24)
-        detailBg.addSubview(slotHeading)
-
-        let slotSub = NSTextField(labelWithString: "Choose an action or leave this slot empty.")
-        slotSub.font = NSFont.systemFont(ofSize: 12)
-        slotSub.textColor = .secondaryLabelColor
-        slotSub.frame = NSRect(x: 80, y: 339, width: 325, height: 16)
-        detailBg.addSubview(slotSub)
-
-        // Grouped card container for form fields.
-        let card = NSView(frame: NSRect(x: 28, y: 90, width: 379, height: 228))
-        card.wantsLayer = true
-        card.layer?.cornerRadius = 12
-        card.layer?.cornerCurve = .continuous
-        card.layer?.backgroundColor = NSColor.controlBackgroundColor.cgColor
-        card.layer?.borderWidth = 0.5
-        card.layer?.borderColor = NSColor.separatorColor.cgColor
-        detailBg.addSubview(card)
-
-        let nameLabel = NSTextField(labelWithString: "Label")
-        nameLabel.font = NSFont.systemFont(ofSize: 12, weight: .medium)
-        nameLabel.textColor = .secondaryLabelColor
-        nameLabel.frame = NSRect(x: 18, y: 188, width: 343, height: 16)
-        card.addSubview(nameLabel)
-
-        nameField.frame = NSRect(x: 18, y: 158, width: 343, height: 25)
+        func fieldLabel(_ text: String, _ x: CGFloat, _ y: CGFloat, _ width: CGFloat) {
+            let field = NSTextField(labelWithString: text)
+            field.font = .systemFont(ofSize: 12, weight: .medium)
+            field.textColor = StudioColor.muted
+            field.frame = NSRect(x: x, y: y, width: width, height: 17)
+            card.addSubview(field)
+        }
+        fieldLabel("Action", 18, 151, 310)
+        fieldLabel("Button name", 350, 151, 310)
+        for choice in Self.choices { actionPopup.addItem(withTitle: choice.name) }
+        actionPopup.frame = NSRect(x: 15, y: 119, width: 315, height: 27)
+        actionPopup.target = self
+        actionPopup.action = #selector(actionChanged)
+        card.addSubview(actionPopup)
+        nameField.frame = NSRect(x: 350, y: 119, width: 312, height: 27)
         nameField.bezelStyle = .roundedBezel
-        nameField.font = NSFont.systemFont(ofSize: 13)
+        nameField.font = .systemFont(ofSize: 13)
         nameField.placeholderString = "Short button name"
         NotificationCenter.default.addObserver(self, selector: #selector(textDidChange(_:)), name: NSControl.textDidChangeNotification, object: nameField)
         card.addSubview(nameField)
 
-        let actionLabel = NSTextField(labelWithString: "Action")
-        actionLabel.font = NSFont.systemFont(ofSize: 12, weight: .medium)
-        actionLabel.textColor = .secondaryLabelColor
-        actionLabel.frame = NSRect(x: 18, y: 126, width: 343, height: 16)
-        card.addSubview(actionLabel)
-
-        for choice in Self.choices {
-            actionPopup.addItem(withTitle: choice.name)
-        }
-        actionPopup.frame = NSRect(x: 15, y: 96, width: 349, height: 26)
-        actionPopup.target = self
-        actionPopup.action = #selector(actionChanged)
-        card.addSubview(actionPopup)
-
-        destinationLabel.font = NSFont.systemFont(ofSize: 12, weight: .medium)
-        destinationLabel.textColor = .secondaryLabelColor
-        destinationLabel.frame = NSRect(x: 18, y: 66, width: 343, height: 16)
+        destinationLabel.font = .systemFont(ofSize: 12, weight: .medium)
+        destinationLabel.textColor = StudioColor.muted
+        destinationLabel.frame = NSRect(x: 18, y: 90, width: 640, height: 17)
         card.addSubview(destinationLabel)
-
-        targetField.frame = NSRect(x: 18, y: 36, width: 253, height: 25)
+        targetField.frame = NSRect(x: 18, y: 59, width: 544, height: 27)
         targetField.bezelStyle = .roundedBezel
-        targetField.font = NSFont.systemFont(ofSize: 13)
+        targetField.font = .systemFont(ofSize: 13)
         NotificationCenter.default.addObserver(self, selector: #selector(textDidChange(_:)), name: NSControl.textDidChangeNotification, object: targetField)
         card.addSubview(targetField)
-
         browseButton.target = self
         browseButton.action = #selector(browseClicked)
         browseButton.bezelStyle = .rounded
-        browseButton.frame = NSRect(x: 278, y: 33, width: 84, height: 30)
+        browseButton.frame = NSRect(x: 572, y: 57, width: 90, height: 30)
         card.addSubview(browseButton)
-
-        hintLabel.textColor = .secondaryLabelColor
-        hintLabel.font = NSFont.systemFont(ofSize: 11.5)
-        hintLabel.frame = NSRect(x: 18, y: 8, width: 343, height: 22)
+        hintLabel.textColor = StudioColor.muted
+        hintLabel.font = .systemFont(ofSize: 12)
+        hintLabel.frame = NSRect(x: 18, y: 12, width: 644, height: 22)
         card.addSubview(hintLabel)
 
-        // Bottom footer bar.
-        let hLine = NSView(frame: NSRect(x: 0, y: 64, width: 435, height: 1))
-        hLine.wantsLayer = true
-        hLine.layer?.backgroundColor = NSColor.separatorColor.cgColor
-        detailBg.addSubview(hLine)
-
-        let resetBtn = NSButton(title: "Reset strip", target: self, action: #selector(resetClicked))
-        resetBtn.bezelStyle = .rounded
-        resetBtn.frame = NSRect(x: 12, y: 17, width: 106, height: 30)
-        sidebar.addSubview(resetBtn)
+        func button(_ title: String, _ frame: NSRect, _ action: Selector) -> NSButton {
+            let button = NSButton(title: title, target: self, action: action)
+            button.bezelStyle = .rounded
+            button.frame = frame
+            content.addSubview(button)
+            return button
+        }
+        _ = button("Reset strip", NSRect(x: 26, y: 22, width: 100, height: 32), #selector(resetClicked))
         clearButton.target = self
         clearButton.action = #selector(clearClicked)
         clearButton.bezelStyle = .rounded
-        clearButton.frame = NSRect(x: 26, y: 17, width: 102, height: 30)
-        detailBg.addSubview(clearButton)
-
-        let cancelBtn = NSButton(title: "Cancel", target: self, action: #selector(cancelClicked))
-        cancelBtn.bezelStyle = .rounded
-        cancelBtn.keyEquivalent = "\u{1b}"
-        cancelBtn.frame = NSRect(x: 214, y: 17, width: 84, height: 30)
-        detailBg.addSubview(cancelBtn)
-
-        let saveBtn = NSButton(title: "Save Changes", target: self, action: #selector(saveClicked))
-        saveBtn.bezelStyle = .rounded
-        saveBtn.bezelColor = .controlAccentColor
-        saveBtn.keyEquivalent = "\r"
-        saveBtn.frame = NSRect(x: 304, y: 17, width: 108, height: 30)
-        detailBg.addSubview(saveBtn)
+        clearButton.frame = NSRect(x: 132, y: 22, width: 95, height: 32)
+        content.addSubview(clearButton)
+        let cancel = button("Cancel", NSRect(x: 490, y: 22, width: 90, height: 32), #selector(cancelClicked))
+        cancel.keyEquivalent = "\u{1b}"
+        let save = button("Save Changes", NSRect(x: 586, y: 22, width: 124, height: 32), #selector(saveClicked))
+        save.bezelColor = StudioColor.accent
+        save.keyEquivalent = "\r"
     }
 
     private func refreshSlots() {
@@ -313,7 +263,7 @@ final class ShortcutEditorController: NSWindowController, NSWindowDelegate {
         let config = NSImage.SymbolConfiguration(pointSize: 18, weight: .medium)
         previewIconView.image = NSImage(systemSymbolName: ShortcutSymbols.name(for: current.kind), accessibilityDescription: current.label)?
             .withSymbolConfiguration(config)
-        slotHeading.stringValue = "Button \(selected + 1)"
+        slotHeading.stringValue = String(format: "Edit slot %02d", selected + 1)
     }
 
     private func selectSlot(_ slot: Int) {
@@ -336,13 +286,13 @@ final class ShortcutEditorController: NSWindowController, NSWindowDelegate {
         let isPath = item.kind == .app || item.kind == .folder
         destinationLabel.stringValue = isWeb ? "Website address" : "Destination"
         targetField.placeholderString = isWeb ? "https://example.com" : "Browse or enter a full path"
-        targetField.frame.size.width = isWeb ? 343 : 253
+        targetField.frame.size.width = isWeb ? 644 : 544
         destinationLabel.isHidden = !(isWeb || isPath)
         targetField.isHidden = !(isWeb || isPath)
         browseButton.isHidden = !isPath
         hintLabel.frame = (isWeb || isPath)
-            ? NSRect(x: 18, y: 8, width: 343, height: 22)
-            : NSRect(x: 18, y: 40, width: 343, height: 40)
+            ? NSRect(x: 18, y: 12, width: 644, height: 22)
+            : NSRect(x: 18, y: 59, width: 644, height: 40)
         refreshSlots()
         loading = false
     }

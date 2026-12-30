@@ -51,7 +51,7 @@ internal static class StripArt
             FormatFlags=StringFormatFlags.NoWrap,Trimming=StringTrimming.EllipsisCharacter };
         if(index<5)
         {
-            Panel(g,new Rectangle(61,81,1278,158),40,0x2c303d,0x1d202b,0xaab0bc);
+            Panel(g,new Rectangle(61,81,1278,158),40,0x323c4d,0x1b2330,0x718198);
             for(int i=0;i<5;i++)
             {
                 int x=75+i*252;
@@ -61,8 +61,8 @@ internal static class StripArt
                     Panel(g,bounds,30,0x262a35,0x222631,0x3c414e);
                     continue;
                 }
-                if(index==i) Panel(g,bounds,30,0x23a6ff,0x0879ee,0x64dcff);
-                else Panel(g,bounds,30,0x3d414d,0x30333f,0x303340);
+                if(index==i) Panel(g,bounds,30,0x557fb9,0x355c94,0x9dc5ff);
+                else Panel(g,bounds,30,0x394457,0x293344,0x414d60);
                 g.DrawString(Glyph(items[i].Kind),icon,Brushes.White,new Rectangle(x,112,242,51),format);
                 g.DrawString(items[i].Label,text,Brushes.White,new Rectangle(x+8,161,226,44),format);
             }
@@ -73,8 +73,8 @@ internal static class StripArt
             if(!active.IsAssigned()) return art;
             int width=124+(int)Math.Ceiling(g.MeasureString(active.Label,text).Width);
             int x=(1400-width)/2;
-            Panel(g,new Rectangle(x,109,width,102),50,0x2c303d,0x1d202b,0xaab0bc);
-            using var blue=new SolidBrush(Color.FromArgb(12,137,249));
+            Panel(g,new Rectangle(x,109,width,102),50,0x323c4d,0x1b2330,0x718198);
+            using var blue=new SolidBrush(Color.FromArgb(71,120,187));
             g.FillEllipse(blue,x+14,126,68,68);
             using var small=new Font("Segoe MDL2 Assets",24,FontStyle.Regular,GraphicsUnit.Pixel);
             g.DrawString(Glyph(active.Kind),small,Brushes.White,new Rectangle(x+14,126,68,68),format);

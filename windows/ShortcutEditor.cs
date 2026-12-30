@@ -1,9 +1,87 @@
+using System.Drawing.Drawing2D;
+
 namespace AltGlide;
+
+internal static class StudioTheme
+{
+    internal static readonly Color Base=Color.FromArgb(17,21,30), Card=Color.FromArgb(26,32,44),
+        Border=Color.FromArgb(48,59,77), Ink=Color.FromArgb(237,242,250),
+        Muted=Color.FromArgb(166,178,197), Accent=Color.FromArgb(130,180,255);
+
+    internal static GraphicsPath Round(RectangleF r,float radius)
+    {
+        var p=new GraphicsPath();
+        float d=radius*2;
+        p.AddArc(r.X,r.Y,d,d,180,90);
+        p.AddArc(r.Right-d,r.Y,d,d,270,90);
+        p.AddArc(r.Right-d,r.Bottom-d,d,d,0,90);
+        p.AddArc(r.X,r.Bottom-d,d,d,90,90);
+        p.CloseFigure();
+        return p;
+    }
+}
+
+internal sealed class StudioCard : Panel
+{
+    public StudioCard() { SetStyle(ControlStyles.UserPaint|ControlStyles.AllPaintingInWmPaint|ControlStyles.OptimizedDoubleBuffer,true); }
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        e.Graphics.SmoothingMode=SmoothingMode.AntiAlias;
+        using var path=StudioTheme.Round(new RectangleF(1,1,Width-3,Height-3),16*DeviceDpi/96f);
+        using var fill=new SolidBrush(StudioTheme.Card);
+        using var pen=new Pen(StudioTheme.Border);
+        e.Graphics.FillPath(fill,path);
+        e.Graphics.DrawPath(pen,path);
+        base.OnPaint(e);
+    }
+}
+
+internal sealed class StudioSlot : Button
+{
+    public int Number { get; init; }
+    public ShortcutKind Kind { get; set; }
+    public string SlotLabel { get; set; }="";
+    public bool Selected { get; set; }
+    public StudioSlot()
+    {
+        SetStyle(ControlStyles.UserPaint|ControlStyles.AllPaintingInWmPaint|ControlStyles.OptimizedDoubleBuffer,true);
+        Cursor=Cursors.Hand;
+    }
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        var g=e.Graphics;
+        g.Clear(StudioTheme.Base);
+        g.SmoothingMode=SmoothingMode.AntiAlias;
+        float scale=DeviceDpi/96f;
+        g.ScaleTransform(scale,scale);
+        float w=Width/scale, h=Height/scale;
+        var r=new RectangleF(1,1,w-2,h-2);
+        using var path=StudioTheme.Round(r,13);
+        Color top=Selected?Color.FromArgb(53,94,151):Kind==ShortcutKind.Empty?StudioTheme.Card:Color.FromArgb(39,50,67);
+        Color bottom=Selected?Color.FromArgb(37,70,111):StudioTheme.Card;
+        using var fill=new LinearGradientBrush(r,top,bottom,LinearGradientMode.Vertical);
+        using var border=new Pen(Selected?StudioTheme.Accent:Focused?StudioTheme.Muted:StudioTheme.Border,1);
+        g.FillPath(fill,path);
+        g.DrawPath(border,path);
+        using var small=new Font("Segoe UI",10,FontStyle.Regular,GraphicsUnit.Pixel);
+        using var icon=new Font("Segoe MDL2 Assets",22,FontStyle.Regular,GraphicsUnit.Pixel);
+        using var text=new Font("Segoe UI",13,Selected?FontStyle.Bold:FontStyle.Regular,GraphicsUnit.Pixel);
+        using var muted=new SolidBrush(Selected?StudioTheme.Accent:StudioTheme.Muted);
+        using var ink=new SolidBrush(Kind==ShortcutKind.Empty&&!Selected?StudioTheme.Muted:StudioTheme.Ink);
+        using var center=new StringFormat { Alignment=StringAlignment.Center,LineAlignment=StringAlignment.Center,
+            Trimming=StringTrimming.EllipsisCharacter,FormatFlags=StringFormatFlags.NoWrap };
+        g.DrawString(Number.ToString("00"),small,muted,11,8);
+        string glyph=Kind==ShortcutKind.Empty?"\uE710":StripArt.Glyph(Kind);
+        g.DrawString(glyph,icon,ink,new RectangleF(0,24,w,28),center);
+        g.DrawString(SlotLabel,text,ink,new RectangleF(7,55,w-14,25),center);
+    }
+    protected override void OnGotFocus(EventArgs e) { base.OnGotFocus(e); Invalidate(); }
+    protected override void OnLostFocus(EventArgs e) { base.OnLostFocus(e); Invalidate(); }
+}
 
 internal sealed class ShortcutEditor : Form
 {
-    static readonly Color Ink=Color.FromArgb(25,35,52), Muted=Color.FromArgb(79,96,119),
-        Blue=Color.FromArgb(0,95,184), Pale=Color.FromArgb(236,242,250);
+    static readonly Color Pale=Color.FromArgb(37,46,61);
     static readonly (ShortcutKind Kind,string Name,string Hint)[] Choices=
     [
         (ShortcutKind.Folder,"Folder","Select a folder to open in File Explorer."),
@@ -38,41 +116,52 @@ internal sealed class ShortcutEditor : Form
         MaximizeBox=MinimizeBox=false;
         AutoScaleDimensions=new SizeF(96,96);
         AutoScaleMode=AutoScaleMode.Dpi;
-        ClientSize=new Size(724,458);
-        BackColor=Color.White;
-        ForeColor=Ink;
+        ClientSize=new Size(800,530);
+        BackColor=StudioTheme.Base;
+        ForeColor=StudioTheme.Ink;
         Font=new Font("Segoe UI",10);
-        Add(new Label{Text="Customize your strip",Font=new Font("Segoe UI",16,FontStyle.Bold)},24,16,475,35);
-        Add(new Label{Text="Select a slot, then choose an action. Empty slots do nothing.",ForeColor=Muted},26,54,666,25);
-        var reset=ButtonAt("Reset strip",572,17,126,34);
+        Color Ink=StudioTheme.Ink, Muted=StudioTheme.Muted, Blue=StudioTheme.Accent;
+        Label Caption(string text,Color color,float size,FontStyle style,int x,int y,int w,int h)
+            =>Add(new Label{Text=text,ForeColor=color,Font=new Font("Segoe UI",size,style),
+                BackColor=y>=225 && y<456?StudioTheme.Card:StudioTheme.Base},x,y,w,h);
+        Caption("ALTGLIDE  /  DASHBOARD",Blue,9,FontStyle.Bold,30,20,350,20);
+        Caption("Shortcut studio",Ink,22,FontStyle.Bold,28,39,440,43);
+        var reset=ButtonAt("Reset strip",654,35,116,36);
+        Caption("STRIP PREVIEW",Blue,9,FontStyle.Bold,30,94,180,20);
+        Caption("Select a slot to edit its action.",Muted,9,FontStyle.Regular,550,94,220,20);
         for(int i=0;i<slots.Length;i++)
         {
             int slot=i;
-            var button=slots[i]=ButtonAt("",26+i*136,92,128,72);
-            button.TextAlign=ContentAlignment.MiddleCenter;
-            button.AutoEllipsis=true;
-            button.UseMnemonic=false;
+            var button=slots[i]=Add(new StudioSlot{Number=i+1},30+i*149,119,144,88);
             button.Click+=(_,_)=>SelectSlot(slot);
         }
-        Add(new Label{Text="Action"},26,191,315,24);
+        var card=Add(new StudioCard{BackColor=StudioTheme.Base},30,225,740,231);
+        card.SendToBack();
+        Caption("Edit slot",Ink,14,FontStyle.Bold,50,239,350,28).Name="slotHeading";
+        Caption("Action",Muted,9,FontStyle.Regular,50,276,330,20);
+        Caption("Button name",Muted,9,FontStyle.Regular,414,276,330,20);
         foreach(var entry in Choices) action.Items.Add(entry.Name);
-        Add(action,26,217,318,28);
-        Add(new Label{Text="Button name"},366,191,332,24);
-        Add(nameBox,366,217,332,28);
-        Add(destination,26,262,600,23);
-        Add(target,26,287,556,27);
+        action.BackColor=nameBox.BackColor=target.BackColor=Color.FromArgb(18,24,35);
+        action.ForeColor=nameBox.ForeColor=target.ForeColor=Ink;
+        action.FlatStyle=FlatStyle.Flat;
+        nameBox.BorderStyle=target.BorderStyle=BorderStyle.FixedSingle;
+        Add(action,50,297,340,28);
+        Add(nameBox,414,297,336,28);
+        destination.ForeColor=Muted;
+        destination.BackColor=hint.BackColor=StudioTheme.Card;
+        Add(destination,50,339,600,22);
+        Add(target,50,363,586,27);
         Style(browse,"Browse…");
-        Add(browse,594,285,104,31);
-        Add(hint,26,327,672,45);
+        Add(browse,648,360,102,32);
         hint.ForeColor=Muted;
-        Add(new Panel{BackColor=Color.FromArgb(218,226,238)},26,383,672,1);
+        Add(hint,50,408,690,34);
         Style(clear,"Clear slot");
-        Add(clear,26,401,122,38);
-        var cancel=ButtonAt("Cancel",451,401,102,38);
-        var save=ButtonAt("Save changes",563,401,135,38);
+        Add(clear,30,476,112,36);
+        var cancel=ButtonAt("Cancel",538,476,96,36);
+        var save=ButtonAt("Save changes",646,476,124,36);
         save.BackColor=Blue;
-        save.ForeColor=Color.White;
-        save.FlatAppearance.MouseOverBackColor=Color.FromArgb(0,78,156);
+        save.ForeColor=StudioTheme.Base;
+        save.FlatAppearance.MouseOverBackColor=Color.FromArgb(162,199,255);
         cancel.DialogResult=DialogResult.Cancel;
         AcceptButton=save;
         CancelButton=cancel;
@@ -98,6 +187,7 @@ internal sealed class ShortcutEditor : Form
     {
         control.SetBounds(x,y,w,h);
         Controls.Add(control);
+        control.BringToFront();
         return control;
     }
 
@@ -107,6 +197,7 @@ internal sealed class ShortcutEditor : Form
         button.FlatStyle=FlatStyle.Flat;
         button.FlatAppearance.BorderSize=0;
         button.BackColor=Pale;
+        button.ForeColor=StudioTheme.Ink;
         button.Cursor=Cursors.Hand;
     }
 
@@ -126,10 +217,13 @@ internal sealed class ShortcutEditor : Form
             var label=item.IsAssigned()?item.Label:"Empty";
             button.Text=$"{i+1}\n{label}";
             button.AccessibleName=$"Slot {i+1}, {label}";
-            button.BackColor=i==selected?Blue:item.IsAssigned()?Ink:Pale;
-            button.ForeColor=i==selected || item.IsAssigned()?Color.White:Muted;
-            button.FlatAppearance.MouseOverBackColor=i==selected?Color.FromArgb(0,78,156):
-                item.IsAssigned()?Color.FromArgb(50,64,84):Color.FromArgb(219,231,248);
+            if(button is StudioSlot tile)
+            {
+                tile.Kind=item.Kind;
+                tile.SlotLabel=label;
+                tile.Selected=i==selected;
+                tile.Invalidate();
+            }
         }
     }
 
@@ -144,6 +238,7 @@ internal sealed class ShortcutEditor : Form
     {
         loading=true;
         selected=slot;
+        Controls["slotHeading"]!.Text=$"Edit slot {slot+1:00}";
         var item=Items[slot];
         nameBox.Text=item.Label;
         nameBox.Enabled=clear.Enabled=item.IsAssigned();

@@ -61,7 +61,9 @@ Hold **Option (⌥)** and slide along the top of your trackpad. The app is ad-ho
 3. Give the button a short name, such as **Projects**, and select **Save changes**.
 4. Hold **Alt** or **Option (⌥)** and touch the top-left edge of the pad. When **Projects** is highlighted, lift your finger while holding the key. Your folder opens.
 
-![Windows dashboard showing the five slots, action picker and button name field](windows/Assets/dashboard.png)
+The dashboard shows a live preview of your five slots. Select a slot to edit its action and name, then save your changes.
+
+![Shortcut studio dashboard design preview](docs/dashboard-preview.svg)
 
 ### Choose an action
 
