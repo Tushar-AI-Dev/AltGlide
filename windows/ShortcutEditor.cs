@@ -1,13 +1,12 @@
-using System.ComponentModel;
 using System.Drawing.Drawing2D;
+using System.Runtime.InteropServices;
 
 namespace AltGlide;
 
 internal static class StudioTheme
 {
-    internal static readonly Color Base=Color.FromArgb(17,21,30), Card=Color.FromArgb(26,32,44),
-        Border=Color.FromArgb(48,59,77), Ink=Color.FromArgb(237,242,250),
-        Muted=Color.FromArgb(166,178,197), Accent=Color.FromArgb(130,180,255);
+    internal static readonly Color Paper=Color.FromArgb(252,252,252), Tray=Color.FromArgb(239,239,239),
+        Line=Color.FromArgb(220,220,220), Ink=Color.FromArgb(31,31,31), Muted=Color.FromArgb(97,97,97);
 
     internal static GraphicsPath Round(RectangleF r,float radius)
     {
@@ -22,71 +21,125 @@ internal static class StudioTheme
     }
 }
 
-internal sealed class StudioCard : Panel
+internal class StudioButton : Button
 {
-    public StudioCard() { SetStyle(ControlStyles.UserPaint|ControlStyles.AllPaintingInWmPaint|ControlStyles.OptimizedDoubleBuffer,true); }
-    protected override void OnPaint(PaintEventArgs e)
-    {
-        e.Graphics.SmoothingMode=SmoothingMode.AntiAlias;
-        using var path=StudioTheme.Round(new RectangleF(1,1,Width-3,Height-3),16*DeviceDpi/96f);
-        using var fill=new SolidBrush(StudioTheme.Card);
-        using var pen=new Pen(StudioTheme.Border);
-        e.Graphics.FillPath(fill,path);
-        e.Graphics.DrawPath(pen,path);
-        base.OnPaint(e);
-    }
-}
+    internal bool Quiet, Primary;
 
-internal sealed class StudioSlot : Button
-{
-    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
-    public int Number { get; init; }
-    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
-    public ShortcutKind Kind { get; set; }
-    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
-    public string SlotLabel { get; set; }="";
-    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
-    public bool Selected { get; set; }
-    public StudioSlot()
+    public StudioButton()
     {
         SetStyle(ControlStyles.UserPaint|ControlStyles.AllPaintingInWmPaint|ControlStyles.OptimizedDoubleBuffer,true);
         Cursor=Cursors.Hand;
+        UseMnemonic=false;
     }
+
     protected override void OnPaint(PaintEventArgs e)
     {
         var g=e.Graphics;
-        g.Clear(StudioTheme.Base);
+        var scale=DeviceDpi/96f;
+        g.SmoothingMode=SmoothingMode.AntiAlias;
+        var r=new RectangleF(scale,scale,Width-2*scale,Height-2*scale);
+        using var path=StudioTheme.Round(r,r.Height/2);
+        bool hover=ClientRectangle.Contains(PointToClient(Cursor.Position));
+        Color fillColor=Primary ? hover?Color.FromArgb(54,54,54):StudioTheme.Ink
+            : hover ? StudioTheme.Tray : Quiet ? StudioTheme.Paper : Color.White;
+        using var fill=new SolidBrush(fillColor);
+        g.FillPath(fill,path);
+        if((!Quiet && !Primary) || (Focused && ShowFocusCues))
+        {
+            using var pen=new Pen(Focused && ShowFocusCues ? SystemColors.Highlight : StudioTheme.Line,scale);
+            g.DrawPath(pen,path);
+        }
+        TextRenderer.DrawText(g,Text,Font,ClientRectangle,Primary ? Color.White : Quiet ? StudioTheme.Muted : StudioTheme.Ink,
+            TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.NoPrefix);
+    }
+}
+
+internal sealed class StudioSlot : StudioButton
+{
+    internal ShortcutKind Kind;
+    internal string SlotLabel="";
+    internal bool Selected;
+
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        var g=e.Graphics;
         g.SmoothingMode=SmoothingMode.AntiAlias;
         float scale=DeviceDpi/96f;
         g.ScaleTransform(scale,scale);
         float w=Width/scale, h=Height/scale;
-        var r=new RectangleF(1,1,w-2,h-2);
-        using var path=StudioTheme.Round(r,13);
-        Color top=Selected?Color.FromArgb(53,94,151):Kind==ShortcutKind.Empty?StudioTheme.Card:Color.FromArgb(39,50,67);
-        Color bottom=Selected?Color.FromArgb(37,70,111):StudioTheme.Card;
-        using var fill=new LinearGradientBrush(r,top,bottom,LinearGradientMode.Vertical);
-        using var border=new Pen(Selected?StudioTheme.Accent:Focused?StudioTheme.Muted:StudioTheme.Border,1);
-        g.FillPath(fill,path);
-        g.DrawPath(border,path);
-        using var small=new Font("Segoe UI",10,FontStyle.Regular,GraphicsUnit.Pixel);
-        using var icon=new Font("Segoe MDL2 Assets",22,FontStyle.Regular,GraphicsUnit.Pixel);
-        using var text=new Font("Segoe UI",13,Selected?FontStyle.Bold:FontStyle.Regular,GraphicsUnit.Pixel);
-        using var muted=new SolidBrush(Selected?StudioTheme.Accent:StudioTheme.Muted);
-        using var ink=new SolidBrush(Kind==ShortcutKind.Empty&&!Selected?StudioTheme.Muted:StudioTheme.Ink);
+        var box=new RectangleF(1,1,w-2,h-2);
+        using var path=StudioTheme.Round(box,18);
+        bool hover=ClientRectangle.Contains(PointToClient(Cursor.Position));
+        if(Selected || hover)
+        {
+            using var fill=new LinearGradientBrush(box,Selected?Color.FromArgb(65,65,68):Color.White,
+                Selected?StudioTheme.Ink:Color.FromArgb(250,250,250),LinearGradientMode.Vertical);
+            g.FillPath(fill,path);
+            g.DrawPath(Pens.White,path);
+        }
+        if(Focused && ShowFocusCues) g.DrawPath(SystemPens.Highlight,path);
+        using var icon=new Font("Segoe MDL2 Assets",20,FontStyle.Regular,GraphicsUnit.Pixel);
+        using var text=new Font("Segoe UI Semibold",13,FontStyle.Regular,GraphicsUnit.Pixel);
+        using var ink=new SolidBrush(Selected?Color.White:Kind==ShortcutKind.Empty?StudioTheme.Muted:StudioTheme.Ink);
         using var center=new StringFormat { Alignment=StringAlignment.Center,LineAlignment=StringAlignment.Center,
             Trimming=StringTrimming.EllipsisCharacter,FormatFlags=StringFormatFlags.NoWrap };
-        g.DrawString(Number.ToString("00"),small,muted,11,8);
         string glyph=Kind==ShortcutKind.Empty?"\uE710":StripArt.Glyph(Kind);
-        g.DrawString(glyph,icon,ink,new RectangleF(0,24,w,28),center);
-        g.DrawString(SlotLabel,text,ink,new RectangleF(7,55,w-14,25),center);
+        g.DrawString(glyph,icon,ink,new RectangleF(0,14,w,28),center);
+        g.DrawString(SlotLabel,text,ink,new RectangleF(7,44,w-14,24),center);
     }
-    protected override void OnGotFocus(EventArgs e) { base.OnGotFocus(e); Invalidate(); }
-    protected override void OnLostFocus(EventArgs e) { base.OnLostFocus(e); Invalidate(); }
 }
 
 internal sealed class ShortcutEditor : Form
 {
-    static readonly Color Pale=Color.FromArgb(37,46,61);
+    readonly Label heading=new(), actionLabel=new(), nameLabel=new();
+    readonly StudioButton[] quickActions=new StudioButton[5];
+    bool acrylic;
+
+    [StructLayout(LayoutKind.Sequential)]
+    struct Margins { internal int Left, Right, Top, Bottom; }
+
+    [DllImport("dwmapi.dll")]
+    static extern int DwmSetWindowAttribute(IntPtr window,int attribute,ref int value,int size);
+
+    [DllImport("dwmapi.dll")]
+    static extern int DwmExtendFrameIntoClientArea(IntPtr window,ref Margins margins);
+
+    protected override void OnHandleCreated(EventArgs e)
+    {
+        base.OnHandleCreated(e);
+        acrylic=false;
+        if(!OperatingSystem.IsWindowsVersionAtLeast(10,0,22621) || SystemInformation.HighContrast) return;
+        const int systemBackdropType=38;
+        int transientWindow=3;
+        var margins=new Margins { Left=-1, Right=-1, Top=-1, Bottom=-1 };
+        acrylic=DwmSetWindowAttribute(Handle,systemBackdropType,ref transientWindow,sizeof(int))==0
+            && DwmExtendFrameIntoClientArea(Handle,ref margins)==0;
+    }
+
+    protected override void OnPaintBackground(PaintEventArgs e)
+    {
+        // Only expose the system backdrop around the controls. Text stays on opaque surfaces.
+        if(acrylic) e.Graphics.Clear(Color.FromArgb(0,0,0,0));
+        else base.OnPaintBackground(e);
+        var tray=new Rectangle(LogicalToDeviceUnits(30),LogicalToDeviceUnits(94),LogicalToDeviceUnits(660),LogicalToDeviceUnits(90));
+        e.Graphics.SmoothingMode=SmoothingMode.AntiAlias;
+        float scale=DeviceDpi/96f;
+        if(acrylic)
+        {
+            using var paper=new SolidBrush(StudioTheme.Paper);
+            foreach(var rect in new[]{new RectangleF(12,6,696,79),new RectangleF(12,195,696,260)})
+            {
+                using var panel=StudioTheme.Round(new RectangleF(rect.X*scale,rect.Y*scale,rect.Width*scale,rect.Height*scale),17*scale);
+                e.Graphics.FillPath(paper,panel);
+                e.Graphics.DrawPath(Pens.White,panel);
+            }
+        }
+        using var shape=StudioTheme.Round(tray,23*scale);
+        using var fill=new SolidBrush(StudioTheme.Tray);
+        e.Graphics.FillPath(fill,shape);
+        e.Graphics.DrawPath(Pens.White,shape);
+    }
+
     static readonly (ShortcutKind Kind,string Name,string Hint)[] Choices=
     [
         (ShortcutKind.Folder,"Folder","Select a folder to open in File Explorer."),
@@ -104,7 +157,7 @@ internal sealed class ShortcutEditor : Form
     readonly ComboBox action=new(){DropDownStyle=ComboBoxStyle.DropDownList,AccessibleName="Action"};
     readonly TextBox target=new(){AccessibleName="Destination"};
     readonly Label destination=new(), hint=new();
-    readonly Button browse=new(), clear=new();
+    readonly StudioButton browse=new(), clear=new();
     int selected;
     bool loading;
 
@@ -121,52 +174,62 @@ internal sealed class ShortcutEditor : Form
         MaximizeBox=MinimizeBox=false;
         AutoScaleDimensions=new SizeF(96,96);
         AutoScaleMode=AutoScaleMode.Dpi;
-        ClientSize=new Size(800,530);
-        BackColor=StudioTheme.Base;
+        ClientSize=new Size(720,466);
+        DoubleBuffered=true;
+        BackColor=StudioTheme.Paper;
         ForeColor=StudioTheme.Ink;
         Font=new Font("Segoe UI",10);
-        Color Ink=StudioTheme.Ink, Muted=StudioTheme.Muted, Blue=StudioTheme.Accent;
-        Label Caption(string text,Color color,float size,FontStyle style,int x,int y,int w,int h)
-            =>Add(new Label{Text=text,ForeColor=color,Font=new Font("Segoe UI",size,style),
-                BackColor=y>=225 && y<456?StudioTheme.Card:StudioTheme.Base},x,y,w,h);
-        Caption("ALTGLIDE  /  DASHBOARD",Blue,9,FontStyle.Bold,30,20,350,20);
-        Caption("Shortcut studio",Ink,22,FontStyle.Bold,28,39,440,43);
-        var reset=ButtonAt("Reset strip",654,35,116,36);
-        Caption("STRIP PREVIEW",Blue,9,FontStyle.Bold,30,94,180,20);
-        Caption("Select a slot to edit its action.",Muted,9,FontStyle.Regular,550,94,220,20);
+        void Caption(Label label,string value,int x,int y,int width)
+        {
+            label.Text=value;
+            label.ForeColor=StudioTheme.Muted;
+            Add(label,x,y,width,22);
+        }
+        Add(new Label{Text="AltGlide",Font=new Font("Segoe UI",19,FontStyle.Bold)},27,16,430,39);
+        Caption(new Label(),"Hold Alt and slide along the top edge of your touchpad.",29,56,544);
+        var reset=ButtonAt("Reset strip",596,25,100,34);
+        reset.Quiet=true;
+
         for(int i=0;i<slots.Length;i++)
         {
             int slot=i;
-            var button=slots[i]=Add(new StudioSlot{Number=i+1},30+i*149,119,144,88);
+            var button=slots[i]=Add(new StudioSlot{BackColor=StudioTheme.Tray},36+i*130,100,128,78);
             button.Click+=(_,_)=>SelectSlot(slot);
         }
-        var card=Add(new StudioCard{BackColor=StudioTheme.Base},30,225,740,231);
-        card.SendToBack();
-        Caption("Edit slot",Ink,14,FontStyle.Bold,50,239,350,28).Name="slotHeading";
-        Caption("Action",Muted,9,FontStyle.Regular,50,276,330,20);
-        Caption("Button name",Muted,9,FontStyle.Regular,414,276,330,20);
+
+        heading.Font=new Font("Segoe UI Semibold",13);
+        Add(heading,28,210,500,30);
+        clear.Quiet=true;
+        clear.Text="Clear slot";
+        Add(clear,602,205,94,34);
+        Caption(actionLabel,"Action",29,251,290);
+        Caption(nameLabel,"Button name",369,251,300);
         foreach(var entry in Choices) action.Items.Add(entry.Name);
-        action.BackColor=nameBox.BackColor=target.BackColor=Color.FromArgb(18,24,35);
-        action.ForeColor=nameBox.ForeColor=target.ForeColor=Ink;
-        action.FlatStyle=FlatStyle.Flat;
-        nameBox.BorderStyle=target.BorderStyle=BorderStyle.FixedSingle;
-        Add(action,50,297,340,28);
-        Add(nameBox,414,297,336,28);
-        destination.ForeColor=Muted;
-        destination.BackColor=hint.BackColor=StudioTheme.Card;
-        Add(destination,50,339,600,22);
-        Add(target,50,363,586,27);
-        Style(browse,"Browse…");
-        Add(browse,648,360,102,32);
-        hint.ForeColor=Muted;
-        Add(hint,50,408,690,34);
-        Style(clear,"Clear slot");
-        Add(clear,30,476,112,36);
-        var cancel=ButtonAt("Cancel",538,476,96,36);
-        var save=ButtonAt("Save changes",646,476,124,36);
-        save.BackColor=Blue;
-        save.ForeColor=StudioTheme.Base;
-        save.FlatAppearance.MouseOverBackColor=Color.FromArgb(162,199,255);
+        action.BackColor=nameBox.BackColor=target.BackColor=Color.White;
+        action.ForeColor=nameBox.ForeColor=target.ForeColor=StudioTheme.Ink;
+        action.FlatStyle=FlatStyle.System;
+        Add(action,30,275,320,30);
+        Add(nameBox,370,275,320,30);
+        Caption(destination,"Destination",29,318,610);
+        Add(target,30,342,547,30);
+        browse.Text="Browse…";
+        Add(browse,589,337,101,35);
+        Caption(hint,"",29,250,659);
+        for(int i=0;i<Choices.Length;i++)
+        {
+            int choice=i;
+            var b=quickActions[i]=ButtonAt(Choices[i].Name,30+i*134,296,124,42);
+            b.Click+=(_,_)=>{
+                action.SelectedIndex=choice;
+                (target.Visible?target:nameBox).Focus();
+            };
+        }
+        Add(new Panel{BackColor=StudioTheme.Line},30,395,660,1);
+        var cancel=ButtonAt("Cancel",461,411,86,37);
+        cancel.Quiet=true;
+        var save=ButtonAt("Save changes",556,411,134,37);
+        save.Primary=true;
+        save.Font=new Font("Segoe UI Semibold",10);
         cancel.DialogResult=DialogResult.Cancel;
         AcceptButton=save;
         CancelButton=cancel;
@@ -196,22 +259,8 @@ internal sealed class ShortcutEditor : Form
         return control;
     }
 
-    static void Style(Button button,string text)
-    {
-        button.Text=text;
-        button.FlatStyle=FlatStyle.Flat;
-        button.FlatAppearance.BorderSize=0;
-        button.BackColor=Pale;
-        button.ForeColor=StudioTheme.Ink;
-        button.Cursor=Cursors.Hand;
-    }
-
-    Button ButtonAt(string text,int x,int y,int w,int h)
-    {
-        var button=new Button();
-        Style(button,text);
-        return Add(button,x,y,w,h);
-    }
+    StudioButton ButtonAt(string text,int x,int y,int w,int h)
+        =>Add(new StudioButton{ Text=text },x,y,w,h);
 
     void RefreshSlots()
     {
@@ -243,8 +292,12 @@ internal sealed class ShortcutEditor : Form
     {
         loading=true;
         selected=slot;
-        Controls["slotHeading"]!.Text=$"Edit slot {slot+1:00}";
+
         var item=Items[slot];
+        bool assigned=item.IsAssigned();
+        heading.Text=assigned?$"Edit slot {slot+1}":$"Add a shortcut to slot {slot+1}";
+        actionLabel.Visible=nameLabel.Visible=action.Visible=nameBox.Visible=clear.Visible=assigned;
+        foreach(var button in quickActions) button.Visible=!assigned;
         nameBox.Text=item.Label;
         nameBox.Enabled=clear.Enabled=item.IsAssigned();
         action.SelectedIndex=Array.FindIndex(Choices,c=>c.Kind==item.Kind);
@@ -256,9 +309,10 @@ internal sealed class ShortcutEditor : Form
         target.Width=(web?nameBox.Right:browse.Left-LogicalToDeviceUnits(12))-target.Left;
         destination.Visible=target.Visible=web||path;
         browse.Visible=path;
-        hint.Top=web||path ? target.Bottom+LogicalToDeviceUnits(10) : destination.Top;
+        hint.Visible=!(web||path);
+        hint.Top=assigned?destination.Top:actionLabel.Top;
         hint.Text=action.SelectedIndex<0
-            ? "Choose an action above to set up this slot. You can save with any number of slots empty."
+            ? "Choose what happens when you lift your finger."
             : Choices[action.SelectedIndex].Hint;
         RefreshSlots();
         loading=false;
