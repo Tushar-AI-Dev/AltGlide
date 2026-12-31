@@ -8,7 +8,11 @@ Hold **Left Alt** or **Right Alt**, touch the top edge of the built-in touchpad,
 
 To set up shortcuts before installing, run `/usr/bin/python3 -I dashboard.py` from the extracted directory. The dashboard needs Python 3 and PyQt6 Widgets. It can run without the input service. Touchpad gestures require the service and hardware described below.
 
-The first three slots start empty. The last two are **Play/Pause** and **Mute**. Select any slot and choose one of five actions.
+The first three slots start empty. The last two are **Play/Pause** and **Mute**. The dashboard uses a lightly translucent background on Wayland and a solid background elsewhere. The example below shows three custom shortcuts alongside the two default media controls.
+
+![KDE dashboard showing the Projects folder selected for editing](docs/linux-dashboard.png)
+
+Select an empty slot and choose an action. To change a shortcut, select its slot and edit the action, button name or destination. The button label updates as you type.
 
 | Action | Destination |
 | --- | --- |
@@ -19,6 +23,8 @@ The first three slots start empty. The last two are **Play/Pause** and **Mute**.
 | Play/Pause | Control a media player that supports MPRIS. |
 
 **Clear slot** removes a single assignment. **Reset strip** restores the default layout. **Save changes** applies your choices on the next Alt hold. **Cancel** discards edits. An empty slot shows no highlight or confirmation and launches nothing.
+
+![KDE shortcut strip with Play/Pause highlighted](strip-preview.png)
 
 ## Other gestures
 
