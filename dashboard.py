@@ -3,13 +3,144 @@
 from pathlib import Path
 import sys
 
-from PyQt6.QtCore import Qt
+from PyQt6.QtCore import QPoint, Qt
+from PyQt6.QtGui import QColor, QLinearGradient, QPainter, QPainterPath, QPen, QPolygon
 from PyQt6.QtWidgets import (QApplication, QButtonGroup, QComboBox, QDialog,
-                             QFileDialog, QGridLayout, QHBoxLayout, QLabel,
-                             QLineEdit, QMessageBox, QPushButton, QVBoxLayout)
+                             QFileDialog, QFrame, QGridLayout, QHBoxLayout, QLabel,
+                             QLineEdit, QMessageBox, QPushButton, QSizePolicy,
+                             QStackedWidget, QVBoxLayout, QWidget)
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from shortcuts import ACTIONS, CONFIG, DEFAULTS, buttons_for, editable, read_config, save_buttons, validate
+
+
+STYLE = """
+#editor QLabel, #editor QPushButton, #editor QComboBox, #editor QLineEdit { font-size: 13px; }
+#editor QLabel { background: transparent; color: #57575e; }
+#editor QLabel#title { color: #202023; font-size: 25px; font-weight: bold; }
+#editor QLabel#heading { color: #202023; font-size: 17px; font-weight: 600; }
+#editor QLabel#hint { font-size: 12px; }
+#editor QFrame#tray {
+    background: rgba(255,255,255,132); border: 1px solid rgba(255,255,255,220);
+    border-radius: 24px;
+}
+#editor QFrame#divider { background: rgba(35,35,40,32); }
+#editor QPushButton {
+    color: #505057; font-weight: 500; background: transparent;
+    border: 1px solid transparent; border-radius: 17px; padding: 0 13px; min-height: 32px;
+}
+#editor QPushButton[pill="true"] {
+    background: rgba(255,255,255,155); border-color: white; color: #202023;
+}
+#editor QPushButton:hover { background: white; color: #202023; }
+#editor QPushButton:pressed { background: #dedee5; }
+#editor QPushButton:focus { border-color: #53535c; }
+#editor QPushButton#save { background: #212124; color: white; font-weight: 600; padding: 0 19px; }
+#editor QPushButton#save:hover { background: #39393e; }
+#editor QPushButton#save:pressed { background: #111113; }
+#editor QPushButton#save:focus { border: 2px solid #85858e; min-height: 30px; }
+#editor QLineEdit, #editor QComboBox {
+    min-height: 32px; padding: 0 10px; color: #202023; background: rgba(255,255,255,210);
+    border: 1px solid rgba(35,35,40,42); border-radius: 9px;
+    selection-color: white; selection-background-color: #414148;
+}
+#editor QComboBox { background: rgba(35,35,40,16); border-radius: 16px; }
+#editor QLineEdit:focus, #editor QComboBox:focus { border-color: #53535c; }
+#editor QComboBox QAbstractItemView {
+    color: #202023; background: #fafafd; selection-color: white; selection-background-color: #35353b;
+}
+"""
+
+
+def draw_icon(painter, kind, color):
+    """Draw the slot glyph on a 24-unit grid without a desktop icon theme."""
+    painter.setPen(QPen(color, 1.8, Qt.PenStyle.SolidLine,
+                        Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
+    if kind == 'Folder':
+        path = QPainterPath()
+        path.moveTo(2, 8)
+        path.lineTo(2, 6)
+        path.quadTo(2, 4, 4, 4)
+        path.lineTo(9, 4)
+        path.lineTo(12, 7)
+        path.lineTo(20, 7)
+        path.quadTo(22, 7, 22, 9)
+        path.lineTo(22, 18)
+        path.quadTo(22, 20, 20, 20)
+        path.lineTo(4, 20)
+        path.quadTo(2, 20, 2, 18)
+        path.closeSubpath()
+        painter.drawPath(path)
+        painter.drawLine(5, 10, 19, 10)
+    elif kind == 'App':
+        for x in (3, 14):
+            for y in (3, 14):
+                painter.drawRoundedRect(x, y, 7, 7, 1.4, 1.4)
+    elif kind == 'Web':
+        painter.drawEllipse(2, 2, 20, 20)
+        painter.drawEllipse(8, 2, 8, 20)
+        painter.drawLine(2, 12, 22, 12)
+    elif kind == 'PlayPause':
+        painter.setBrush(color)
+        painter.drawPolygon(QPolygon([QPoint(1, 5), QPoint(11, 12), QPoint(1, 19)]))
+        for x in (15, 21):
+            painter.drawRoundedRect(x, 5, 2, 14, 1, 1)
+    elif kind == 'Mute':
+        painter.setBrush(color)
+        painter.drawPolygon(QPolygon([QPoint(2, 9), QPoint(6, 9), QPoint(11, 5),
+                                      QPoint(11, 19), QPoint(6, 15), QPoint(2, 15)]))
+        painter.drawLine(16, 9, 22, 15)
+        painter.drawLine(16, 15, 22, 9)
+    else:
+        painter.drawLine(5, 12, 19, 12)
+        painter.drawLine(12, 5, 12, 19)
+
+
+class SlotButton(QPushButton):
+    kind = None
+
+    def __init__(self):
+        super().__init__()
+        self.setCheckable(True)
+        self.setAutoDefault(False)
+        self.setFixedHeight(70)
+        self.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
+
+    def paintEvent(self, event):
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setPen(Qt.PenStyle.NoPen)
+        area = self.rect().adjusted(1, 1, -1, -1)
+        if self.isChecked() or self.isDown():
+            gradient = QLinearGradient(0, 0, 0, self.height())
+            gradient.setColorAt(0, QColor('#434346'))
+            gradient.setColorAt(1, QColor('#202022'))
+            painter.setBrush(gradient)
+            ink = QColor('white')
+        else:
+            if self.underMouse():
+                painter.setBrush(QColor(255, 255, 255, 175))
+            ink = QColor('#202023' if self.kind else '#64646b')
+        if self.hasFocus() and self.testAttribute(Qt.WidgetAttribute.WA_KeyboardFocusChange):
+            painter.setPen(QPen(QColor('#81818a'), 2))
+        painter.drawRoundedRect(area, 17, 17)
+        painter.save()
+        painter.translate(self.width() / 2 - 10, 13)
+        painter.scale(20 / 24, 20 / 24)
+        draw_icon(painter, self.kind, ink)
+        painter.restore()
+        painter.setPen(ink)
+        label = self.fontMetrics().elidedText(self.text(), Qt.TextElideMode.ElideRight, self.width() - 12)
+        painter.drawText(0, 37, self.width(), 21, Qt.AlignmentFlag.AlignCenter, label)
+
+
+def button(text, callback=None, pill=False):
+    control = QPushButton(text)
+    control.setAutoDefault(False)
+    control.setProperty('pill', pill)
+    if callback:
+        control.clicked.connect(callback)
+    return control
 
 
 class Dashboard(QDialog):
@@ -19,41 +150,72 @@ class Dashboard(QDialog):
         self.items = buttons_for(read_config(path))
         self.original = self.items.copy()
         self.setWindowTitle('AltGlide Dashboard')
-        self.setMinimumWidth(650)
+        if QApplication.platformName().startswith('wayland'):
+            self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(24, 20, 24, 20)
-        layout.setSpacing(14)
+        layout.setContentsMargins(0, 0, 0, 0)
+        editor = QWidget()
+        editor.setObjectName('editor')
+        editor.setStyleSheet(STYLE)
+        layout.addWidget(editor)
+        body = QVBoxLayout(editor)
+        body.setContentsMargins(30, 22, 30, 18)
+        body.setSpacing(0)
 
         header = QHBoxLayout()
-        title = QLabel('Customize your strip')
-        title.setStyleSheet('font-size: 21px; font-weight: bold;')
-        header.addWidget(title, 1)
-        reset = QPushButton('Reset strip')
-        reset.clicked.connect(self.reset)
-        header.addWidget(reset)
-        layout.addLayout(header)
-        layout.addWidget(QLabel('Select a slot and choose its action. Empty slots do nothing.'))
+        header.addWidget(QLabel('AltGlide', objectName='title'), 1)
+        header.addWidget(button('Reset strip', self.reset))
+        body.addLayout(header)
+        body.addSpacing(5)
+        body.addWidget(QLabel('Hold Alt and slide along the top edge of your touchpad.'))
+        body.addSpacing(20)
 
-        row = QHBoxLayout()
+        tray = QFrame(objectName='tray')
+        row = QHBoxLayout(tray)
+        row.setContentsMargins(6, 6, 6, 6)
+        row.setSpacing(3)
         self.group = QButtonGroup(self)
         for i in range(5):
-            button = QPushButton()
-            button.setCheckable(True)
-            button.setMinimumHeight(68)
-            button.setStyleSheet("""
-                QPushButton { border-radius: 10px; background: #273043; color: white; padding: 6px; }
-                QPushButton:hover { background: #41526f; }
-                QPushButton:checked { background: #0066bc; }
-                QPushButton:focus { border: 2px solid #7bc4ff; }
-            """)
-            self.group.addButton(button, i)
-            row.addWidget(button, 1)
+            slot = SlotButton()
+            self.group.addButton(slot, i)
+            row.addWidget(slot, 1)
         self.group.idClicked.connect(self.select)
-        layout.addLayout(row)
+        body.addWidget(tray)
+        body.addSpacing(19)
 
-        fields = QGridLayout()
+        heading = QHBoxLayout()
+        self.heading = QLabel(objectName='heading')
+        self.heading.setMinimumHeight(34)
+        heading.addWidget(self.heading, 1)
+        self.clear = button('Clear slot', self.clear_slot)
+        heading.addWidget(self.clear)
+        body.addLayout(heading)
+        body.addSpacing(10)
+        self.pages = QStackedWidget()
+        body.addWidget(self.pages, 1)
+        self.empty = QWidget()
+        self.pages.addWidget(self.empty)
+        prompt = QVBoxLayout(self.empty)
+        prompt.setContentsMargins(0, 0, 0, 0)
+        prompt.setSpacing(18)
+        prompt.addWidget(QLabel('Choose what happens when you lift your finger.'))
+        choices = QHBoxLayout()
+        choices.setSpacing(9)
+        self.choices = QButtonGroup(self)
+        for i, label in enumerate(ACTIONS.values()):
+            option = button(label, pill=True)
+            self.choices.addButton(option, i)
+            choices.addWidget(option, 1)
+        self.choices.idClicked.connect(self.add_action)
+        prompt.addLayout(choices)
+        prompt.addStretch()
+
+        self.details = QWidget()
+        self.pages.addWidget(self.details)
+        fields = QGridLayout(self.details)
+        fields.setContentsMargins(0, 0, 0, 0)
         fields.setHorizontalSpacing(12)
-        fields.setVerticalSpacing(7)
+        fields.setVerticalSpacing(6)
         self.action = QComboBox()
         self.action.setPlaceholderText('Choose an action')
         self.action.setAccessibleName('Action')
@@ -63,52 +225,69 @@ class Dashboard(QDialog):
         self.name.setMaxLength(18)
         self.name.setAccessibleName('Button name')
         fields.addWidget(QLabel('Action'), 0, 0)
-        fields.addWidget(QLabel('Button name'), 0, 1, 1, 2)
+        fields.addWidget(QLabel('Button name'), 0, 1)
         fields.addWidget(self.action, 1, 0)
-        fields.addWidget(self.name, 1, 1, 1, 2)
+        fields.addWidget(self.name, 1, 1)
         self.destination = QLabel()
         self.target = QLineEdit()
         self.target.setAccessibleName('Destination')
-        self.browse = QPushButton('Browse…')
-        fields.addWidget(self.destination, 2, 0, 1, 3)
-        fields.addWidget(self.target, 3, 0, 1, 2)
-        fields.addWidget(self.browse, 3, 2)
-        fields.setColumnStretch(0, 5)
-        fields.setColumnStretch(1, 4)
-        layout.addLayout(fields)
-        self.hint = QLabel()
-        self.hint.setWordWrap(True)
-        self.hint.setMinimumHeight(34)
-        layout.addWidget(self.hint)
-        layout.addStretch(1)
-
+        self.browse = button('Browse…', self.pick, pill=True)
+        fields.addWidget(self.destination, 2, 0, 1, 2)
+        destination = QHBoxLayout()
+        destination.addWidget(self.target, 1)
+        destination.addWidget(self.browse)
+        fields.addLayout(destination, 3, 0, 1, 2)
+        fields.setColumnStretch(0, 1)
+        fields.setColumnStretch(1, 1)
+        self.hint = QLabel(objectName='hint')
+        fields.addWidget(self.hint, 4, 0, 1, 2)
+        fields.setRowStretch(5, 1)
+        body.addSpacing(14)
+        line = QFrame(objectName='divider')
+        line.setFixedHeight(1)
+        body.addWidget(line)
+        body.addSpacing(15)
         footer = QHBoxLayout()
-        self.clear = QPushButton('Clear slot')
-        self.clear.clicked.connect(self.clear_slot)
-        footer.addWidget(self.clear)
         footer.addStretch(1)
-        cancel = QPushButton('Cancel')
-        cancel.clicked.connect(self.reject)
-        footer.addWidget(cancel)
-        save = QPushButton('Save changes')
+        footer.addWidget(button('Cancel', self.reject))
+        save = button('Save changes', self.save)
+        save.setObjectName('save')
         save.setDefault(True)
-        save.clicked.connect(self.save)
         footer.addWidget(save)
-        layout.addLayout(footer)
-        self.resize(710, 420)
+        body.addLayout(footer)
+        self.resize(690, 470)
         self.action.activated.connect(self.choose)
         self.name.textEdited.connect(self.edit)
         self.target.textEdited.connect(self.edit)
-        self.browse.clicked.connect(self.pick)
         self.select(0)
+        self.group.button(0).setFocus()
+
+    def paintEvent(self, event):
+        # Tint only the surface. Keep text and controls opaque over busy desktops.
+        alpha = 232 if self.testAttribute(Qt.WidgetAttribute.WA_TranslucentBackground) else 255
+        pearl = QLinearGradient(0, self.height(), self.width(), 0)
+        pearl.setColorAt(0, QColor(221, 232, 250, alpha))
+        pearl.setColorAt(.6, QColor(239, 239, 248, alpha))
+        pearl.setColorAt(1, QColor(250, 247, 245, alpha))
+        painter = QPainter(self)
+        painter.fillRect(self.rect(), pearl)
+
+    def add_action(self, index):
+        self.choose(index)
+        field = self.name if self.target.isHidden() else self.target
+        field.setFocus()
+        field.selectAll()
 
     def labels(self):
         for i, item in enumerate(self.items):
-            label = editable(item).get('label') or 'Empty'
-            button = self.group.button(i)
-            text = button.fontMetrics().elidedText(label, Qt.TextElideMode.ElideRight, 100)
-            button.setText(f'{i+1}\n' + text.replace('&', '&&'))
-            button.setAccessibleName(f'Slot {i+1}, {label}')
+            values = editable(item)
+            label = values.get('label') or ACTIONS.get(values.get('kind'), 'Empty')
+            slot = self.group.button(i)
+            slot.kind = values.get('kind')
+            slot.setText(label)
+            slot.setToolTip(label)
+            slot.setAccessibleName(f'Slot {i+1}, {label}')
+            slot.update()
 
     def select(self, index):
         self.index = index
@@ -118,7 +297,9 @@ class Dashboard(QDialog):
         self.action.setCurrentIndex(self.action.findData(kind) if kind else -1)
         self.name.setText(item.get('label', ''))
         self.name.setEnabled(bool(item))
-        self.clear.setEnabled(bool(item))
+        self.pages.setCurrentWidget(self.details if kind else self.empty)
+        self.heading.setText(f'Edit slot {index+1}' if kind else f'Add a shortcut to slot {index+1}')
+        self.clear.setVisible(bool(item))
         self.destination.setText('Website address' if kind == 'Web' else 'Destination')
         self.target.setText(item.get('target', ''))
         self.target.setPlaceholderText('https://example.org' if kind == 'Web' else 'Choose a full path')
@@ -126,7 +307,7 @@ class Dashboard(QDialog):
         self.destination.setVisible(kind in ('Folder', 'App', 'Web'))
         self.target.setVisible(kind in ('Folder', 'App', 'Web'))
         self.hint.setText({
-            None: 'Choose an action to set up this slot, or leave it empty.',
+            None: '',
             'App': 'Choose an executable or trusted .desktop launcher.',
             'Folder': 'Choose a folder to open in the file manager.',
             'Web': 'Use a full https:// or http:// address.',
