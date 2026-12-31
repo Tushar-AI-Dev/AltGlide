@@ -6,11 +6,11 @@ enum ShortcutSymbols {
     static func name(for kind: ShortcutKind) -> String {
         switch kind {
         case .empty: return "plus"
-        case .folder: return "folder.fill"
+        case .folder: return "folder"
         case .web: return "globe"
         case .mute: return "speaker.slash.fill"
         case .playPause: return "playpause.fill"
-        case .app: return "app"
+        case .app: return "square.grid.2x2"
         }
     }
 }
@@ -33,7 +33,8 @@ private final class GlassPillView: NSVisualEffectView {
         layer?.masksToBounds = true
 
         // Subtle cool-neutral glass tint for legibility over both bright and dark wallpapers.
-        tintLayer.backgroundColor = NSColor(srgbRed: 0.08, green: 0.09, blue: 0.12, alpha: 0.34).cgColor
+        appearance = NSAppearance(named: .darkAqua)
+        tintLayer.backgroundColor = NSColor(srgbRed: 0.08, green: 0.08, blue: 0.09, alpha: 0.49).cgColor
         layer?.addSublayer(tintLayer)
 
         // Delicate specular rim highlight (brighter along top edge, receding at bottom).
@@ -112,6 +113,8 @@ private final class StripSlotView: NSView {
     }
 
     func configure(with shortcut: Shortcut, selected: Bool) {
+        iconView.contentTintColor = selected ? .black : .white
+        titleLabel.textColor = selected ? .black : .white
         iconView.isHidden = !shortcut.isAssigned
         titleLabel.isHidden = !shortcut.isAssigned
         layer?.cornerRadius = 16
@@ -189,7 +192,7 @@ private final class StripContentView: NSView {
         selectionCapsule.frame = slotFrame(for: 0)
         selectionCapsule.layer?.cornerRadius = 17
         selectionCapsule.layer?.cornerCurve = .continuous
-        selectionCapsule.layer?.backgroundColor = NSColor(srgbRed: 0.08, green: 0.52, blue: 1.0, alpha: 0.52).cgColor
+        selectionCapsule.layer?.backgroundColor = NSColor.white.withAlphaComponent(0.94).cgColor
 
         selectionRim.colors = [
             NSColor.white.withAlphaComponent(0.55).cgColor,
@@ -222,11 +225,11 @@ private final class StripContentView: NSView {
 
         chipIconWell.wantsLayer = true
         chipIconWell.layer?.cornerRadius = 17
-        chipIconWell.layer?.backgroundColor = NSColor(srgbRed: 0.08, green: 0.52, blue: 1.0, alpha: 0.78).cgColor
+        chipIconWell.layer?.backgroundColor = NSColor.white.withAlphaComponent(0.94).cgColor
         chipIconWell.frame = NSRect(x: 8, y: 8, width: 34, height: 34)
 
         chipIconView.imageScaling = .scaleProportionallyUpOrDown
-        chipIconView.contentTintColor = .white
+        chipIconView.contentTintColor = .black
         chipIconView.frame = NSRect(x: 8, y: 8, width: 18, height: 18)
         chipIconWell.addSubview(chipIconView)
 

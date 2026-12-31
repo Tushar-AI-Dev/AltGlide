@@ -16,7 +16,9 @@ for arch in arm64 x86_64; do
 done
 binary="$app/Contents/MacOS/AltGlide"
 lipo -create "$work/AltGlide-arm64" "$work/AltGlide-x86_64" -output "$binary"
-lipo "$binary" -verify_arch arm64 x86_64
+for arch in arm64 x86_64; do
+    lipo "$binary" -verify_arch "$arch"
+done
 cp Info.plist "$app/Contents/Info.plist"
 codesign --force --sign - "$app"
 codesign --verify --strict "$app"
