@@ -29,6 +29,9 @@ STYLE = """
     color: #505057; font-weight: 500; background: transparent;
     border: 1px solid transparent; border-radius: 17px; padding: 0 13px; min-height: 32px;
 }
+#editor QPushButton[slot="true"] {
+    min-height: 70px; max-height: 70px; padding: 0; border: none;
+}
 #editor QPushButton[pill="true"] {
     background: rgba(255,255,255,155); border-color: white; color: #202023;
 }
@@ -45,6 +48,8 @@ STYLE = """
     selection-color: white; selection-background-color: #414148;
 }
 #editor QComboBox { background: rgba(35,35,40,16); border-radius: 16px; }
+#editor QComboBox::drop-down { width: 28px; border: none; background: transparent; }
+#editor QComboBox::down-arrow { image: none; width: 0; height: 0; }
 #editor QLineEdit:focus, #editor QComboBox:focus { border-color: #53535c; }
 #editor QComboBox QAbstractItemView {
     color: #202023; background: #fafafd; selection-color: white; selection-background-color: #35353b;
@@ -96,6 +101,19 @@ def draw_icon(painter, kind, color):
         painter.drawLine(12, 5, 12, 19)
 
 
+class ActionPicker(QComboBox):
+    def paintEvent(self, event):
+        super().paintEvent(event)
+        # Custom drop-down styling hides the native arrow on some Qt styles.
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setPen(QPen(QColor('#333337'), 1.7, Qt.PenStyle.SolidLine,
+                            Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
+        painter.translate(16 if self.isRightToLeft() else self.width() - 16, self.height() / 2)
+        painter.drawPolyline(QPolygon([QPoint(-4, -1), QPoint(0, -5), QPoint(4, -1)]))
+        painter.drawPolyline(QPolygon([QPoint(-4, 2), QPoint(0, 6), QPoint(4, 2)]))
+
+
 class SlotButton(QPushButton):
     kind = None
 
@@ -103,7 +121,7 @@ class SlotButton(QPushButton):
         super().__init__()
         self.setCheckable(True)
         self.setAutoDefault(False)
-        self.setFixedHeight(70)
+        self.setProperty('slot', True)
         self.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
 
     def paintEvent(self, event):
@@ -121,7 +139,7 @@ class SlotButton(QPushButton):
             if self.underMouse():
                 painter.setBrush(QColor(255, 255, 255, 175))
             ink = QColor('#202023' if self.kind else '#64646b')
-        if self.hasFocus() and self.testAttribute(Qt.WidgetAttribute.WA_KeyboardFocusChange):
+        if self.hasFocus() and self.window().testAttribute(Qt.WidgetAttribute.WA_KeyboardFocusChange):
             painter.setPen(QPen(QColor('#81818a'), 2))
         painter.drawRoundedRect(area, 17, 17)
         painter.save()
@@ -130,7 +148,8 @@ class SlotButton(QPushButton):
         draw_icon(painter, self.kind, ink)
         painter.restore()
         painter.setPen(ink)
-        label = self.fontMetrics().elidedText(self.text(), Qt.TextElideMode.ElideRight, self.width() - 12)
+        label = self.fontMetrics().elidedText(self.text().replace('&&', '&'),
+                                             Qt.TextElideMode.ElideRight, self.width() - 12)
         painter.drawText(0, 37, self.width(), 21, Qt.AlignmentFlag.AlignCenter, label)
 
 
@@ -150,6 +169,7 @@ class Dashboard(QDialog):
         self.items = buttons_for(read_config(path))
         self.original = self.items.copy()
         self.setWindowTitle('AltGlide Dashboard')
+        self.setMinimumWidth(590)
         if QApplication.platformName().startswith('wayland'):
             self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         layout = QVBoxLayout(self)
@@ -216,7 +236,7 @@ class Dashboard(QDialog):
         fields.setContentsMargins(0, 0, 0, 0)
         fields.setHorizontalSpacing(12)
         fields.setVerticalSpacing(6)
-        self.action = QComboBox()
+        self.action = ActionPicker()
         self.action.setPlaceholderText('Choose an action')
         self.action.setAccessibleName('Action')
         for kind, label in ACTIONS.items():
@@ -234,6 +254,7 @@ class Dashboard(QDialog):
         self.browse = button('Browse…', self.pick, pill=True)
         fields.addWidget(self.destination, 2, 0, 1, 2)
         destination = QHBoxLayout()
+        destination.setSpacing(10)
         destination.addWidget(self.target, 1)
         destination.addWidget(self.browse)
         fields.addLayout(destination, 3, 0, 1, 2)
@@ -248,6 +269,7 @@ class Dashboard(QDialog):
         body.addWidget(line)
         body.addSpacing(15)
         footer = QHBoxLayout()
+        footer.setSpacing(12)
         footer.addStretch(1)
         footer.addWidget(button('Cancel', self.reject))
         save = button('Save changes', self.save)
@@ -284,7 +306,7 @@ class Dashboard(QDialog):
             label = values.get('label') or ACTIONS.get(values.get('kind'), 'Empty')
             slot = self.group.button(i)
             slot.kind = values.get('kind')
-            slot.setText(label)
+            slot.setText(label.replace('&', '&&'))
             slot.setToolTip(label)
             slot.setAccessibleName(f'Slot {i+1}, {label}')
             slot.update()
